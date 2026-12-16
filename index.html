@@ -162,7 +162,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
   <div class="btns"><button id="aspdel">Luftraumdaten löschen</button></div>
   <p>Daten von <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a> (CC BY-NC 4.0). Nur zur Veranschaulichung, nicht zur Flugvorbereitung. Höhen in FL werden vereinfacht wie MSL gezeigt; GND/AGL-Grenzen beziehen sich auf eine mittlere Geländehöhe.</p>
   <div class="btns"><button id="close" class="pri">Fertig</button></div>
-  <p style="font-size:12px">Version 7 · Cesium 1.138</p>
+  <p style="font-size:12px">Version 7.1 · Cesium 1.138</p>
 </div>
 
 <script>
@@ -1483,6 +1483,8 @@ else {
 
     // echte Position: Leuchtspur, Kamera
     st.mark = viewer.entities.add({ position: pos,
+      // unsichtbarer Punkt: Cesium braucht einen Körper, um dem Objekt mit der Kamera zu folgen
+      point: { pixelSize: 1, color: CB.Color.WHITE.withAlpha(0.01) },
       path: { leadTime: 0, trailTime: st.win ? Math.min(150, st.win) : 150, width: 6, resolution: 1,
         material: new CB.PolylineGlowMaterialProperty({ glowPower: 0.22, color: CB.Color.fromCssColorString('#ffb020') }) },
       viewFrom: new CB.Cartesian3(-160, -160, 80)
