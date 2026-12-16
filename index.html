@@ -29,25 +29,28 @@ button,select,input{font:inherit;color:inherit}
 
 <style>
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#0d1418;z-index:50;font-size:17px;color:var(--dim)}
-#top{position:fixed;top:calc(10px + var(--st));left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;z-index:5;pointer-events:none}
-#top>*{pointer-events:auto}
+#top{position:fixed;top:calc(10px + var(--st));left:10px;right:10px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;z-index:5;pointer-events:none}
+#top>*,#row>*{pointer-events:auto}
+#row{display:flex;gap:8px;align-items:flex-start;width:100%;pointer-events:none}
 #head{padding:9px 14px;flex:1;max-width:460px}
 #title{font-weight:700;font-size:19px;line-height:1.1}
 #sub{color:var(--dim);font-size:13px}
+#tbadge{display:inline-block;margin-top:5px;font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--dim)}#tbadge.on{background:rgba(61,220,132,.16);color:#9ff0c0}
+#asp{max-width:100%;padding:6px 12px;font-size:13.5px;font-weight:600;z-index:4;border-color:rgba(255,77,109,.6)}
 #legs{margin-top:6px;width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
 .ib{width:44px;height:44px;display:grid;place-items:center;cursor:pointer;padding:0}
 .ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 label.ib input{display:none}
-#hud{position:fixed;top:calc(78px + var(--st));left:10px;display:grid;grid-template-columns:repeat(5,auto);gap:0;z-index:4;padding:6px 4px}
+#hud{display:grid;grid-template-columns:repeat(5,auto);gap:0;z-index:4;padding:6px 4px}
 #hud div{padding:0 10px;border-left:1px solid var(--line)}#hud div:first-child{border:0}
 #hud b{display:block;font:600 21px/1.1 'Barlow Semi Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #hud span{font-size:11.5px;color:var(--dim);white-space:nowrap}
-#msg{position:fixed;top:calc(140px + var(--st));left:10px;right:10px;max-width:520px;padding:10px 14px;border-radius:12px;background:var(--panel);display:none;z-index:6}
-#msg.show{display:block}#msg.err{border:1px solid #ff6b5a;color:#ffd9d4}
+#msg{max-width:520px;padding:10px 14px;border-radius:12px;background:var(--panel);display:none;z-index:6}
+#msg.show{display:block}#asp[hidden]{display:none}#msg.err{border:1px solid #ff6b5a;color:#ffd9d4}
 </style>
 <div id="loading">3D-Karte wird geladen …</div>
-<div id="top">
-  <div id="head" class="pnl"><div id="title">Flug-Replay</div><div id="sub">wird vorbereitet …</div><select id="legs" hidden aria-label="Flug wählen"></select></div>
+<div id="top"><div id="row">
+  <div id="head" class="pnl"><div id="title">Flug-Replay</div><div id="sub">wird vorbereitet …</div><div id="tbadge">Gelände aus</div><select id="legs" hidden aria-label="Flug wählen"></select></div>
   <label class="ib pnl" title="KML-Datei laden" aria-label="KML-Datei laden"><input id="file" type="file"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></label>
   <button id="gear" class="ib pnl" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div>
@@ -58,7 +61,9 @@ label.ib input{display:none}
   <div><b id="vs">–</b><span>VS fpm</span></div>
   <div><b id="hdg">–</b><span>HDG °</span></div>
 </div>
+<div id="asp" class="pnl" hidden></div>
 <div id="msg" role="status"></div>
+</div>
 
 <style>
 #dock{position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sb));max-width:720px;margin:0 auto;padding:10px 12px 12px;z-index:5}
@@ -107,6 +112,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
 .btns button.pri{background:var(--am);color:#1b1205;border:0}
 #tstat{font-size:13.5px;color:var(--ink);margin:8px 0 14px;padding:8px 10px;border-radius:8px;background:rgba(90,209,255,.1)}
 #off{width:100%;accent-color:var(--am);height:30px}
+.h2b{margin-top:22px!important;padding-top:14px;border-top:1px solid var(--line)}
+.inp{width:100%;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
+.inp option{color:#111}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0}.grid2 label{font-size:13px;color:var(--dim)}
+.fbtn{display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;background:var(--cy);color:#05202b;font-weight:700;cursor:pointer;margin:4px 0}.fbtn input{display:none}
+.chk{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}.chk input{width:20px;height:20px;accent-color:var(--am)}
+#asplist{list-style:none;margin:6px 0;padding:0;max-height:220px;overflow:auto;font-size:13.5px}
+#asplist li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+#asplist i{width:12px;height:12px;border-radius:3px}#asplist span{color:var(--dim);white-space:nowrap;font-size:12.5px}
 </style>
 <div id="sheet" class="pnl" hidden>
   <h2>Gelände &amp; Höhe</h2>
@@ -117,8 +131,28 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
   <p style="margin-bottom:2px">Höhenkorrektur <b id="offv">0 m</b>. Hilft, falls der Track sichtbar zu hoch oder zu tief liegt.</p>
   <input id="off" type="range" min="-60" max="60" step="1" value="0" aria-label="Höhenkorrektur in Metern">
   <p>Hinweise: ADS-B liefert die Richtung über Grund, nicht das Heading. Beim Schweben wird die letzte Richtung gehalten. Längs- und Querneigung sind aus Beschleunigung und Kurvenrate geschätzt. ADS-B-Höhen sind in 25-ft-Stufen und werden geglättet.</p>
+  <h2 class="h2b">Hubschraubermodell</h2>
+  <select id="mslot" class="inp" aria-label="Modell wählen"><option value="std">Standard (einfach)</option><option value="r44">Robinson R44 (eigene Datei)</option><option value="g2">Cabri G2 (eigene Datei)</option></select>
+  <div id="mown" hidden>
+    <p id="mstat"></p>
+    <label class="fbtn">GLB-Datei laden<input id="mfile" type="file" accept=".glb,model/gltf-binary"></label>
+    <div class="grid2">
+      <label>Nase zeigt<select id="myaw" class="inp"><option value="0">korrekt (0°)</option><option value="90">+90° drehen</option><option value="180">180° drehen</option><option value="270">−90° drehen</option></select></label>
+      <label>Skalierung<input id="mscale" class="inp" type="number" step="0.01" min="0.01" value="1"></label>
+    </div>
+    <div class="btns"><button id="mdel">Modell entfernen</button></div>
+    <p>Lade ein Modell, an dem du die Nutzungsrechte hast, als einzelne .glb-Datei, zum Beispiel von Sketchfab mit passender Lizenz. Das Modell bleibt nur in diesem Browser gespeichert. Die Rotoren drehen sich, wenn das Modell eine Animation mitbringt.</p>
+  </div>
+  <h2 class="h2b">Lufträume</h2>
+  <p id="aspstat">Keine Luftraumdaten geladen.</p>
+  <label class="fbtn">GeoJSON laden (openAIP)<input id="aspfile" type="file" accept=".geojson,.json,application/json,application/geo+json"></label>
+  <label class="chk"><input id="aspshow" type="checkbox" checked> Lufträume anzeigen</label>
+  <label class="chk"><input id="aspE" type="checkbox"> Weitere Lufträume (Klasse E/F/G, ohne Typ)</label>
+  <ul id="asplist"></ul>
+  <div class="btns"><button id="aspdel">Luftraumdaten löschen</button></div>
+  <p>Daten von <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a> (CC BY-NC 4.0). Nur zur Veranschaulichung, nicht zur Flugvorbereitung. Höhen in FL werden vereinfacht wie MSL gezeigt; GND/AGL-Grenzen beziehen sich auf eine mittlere Geländehöhe.</p>
   <div class="btns"><button id="close" class="pri">Fertig</button></div>
-  <p style="font-size:12px">Version 5 · Cesium 1.138</p>
+  <p style="font-size:12px">Version 6 · Cesium 1.138</p>
 </div>
 
 <script>
@@ -972,17 +1006,18 @@ var FlightData = (function () {
 
   // Höhen (Ellipsoid bzw. flach) je Rasterpunkt
   // terrain: Array Bodenhöhe (Ellipsoid) je Rohpunkt oder null; N: Geoidundulation
-  function heights(S, terrain, N, extra) {
+  function heights(S, terrain, N, extra, k) {
+    k = k || 1;
     const raw = S.raw, H = new Float64Array(S.n), gnd = new Float64Array(S.n);
     // Bodenreferenz flach: je Segment linear zwischen erster und letzter Höhe
     const ref = S.segs.map(([a, b]) => [raw[a].t, raw[a].altS - 1, raw[b].t, raw[b].altS - 1]);
     const rh = raw.map(p => {
-      if (terrain) return p.ground ? terrain[p.i] : Math.max(p.altS + N + extra, terrain[p.i] + 0.5);
+      if (terrain) return p.ground ? terrain[p.i] * k : Math.max(p.altS + N + extra + terrain[p.i] * (k - 1), terrain[p.i] * k + 0.5);
       if (p.ground) return 0;
       const [ta, ha, tb, hb] = ref[p.seg], u = tb > ta ? (p.t - ta) / (tb - ta) : 0;
       return Math.max(0, p.altS - (ha + (hb - ha) * u) + extra);
     });
-    const rg = raw.map(p => terrain ? terrain[p.i] : 0);
+    const rg = raw.map(p => terrain ? terrain[p.i] * k : 0);
     for (let i = 0; i < S.n; i++) {
       const k = S.ri[i], u = S.fr[i];
       H[i] = rh[k] + (rh[k + 1] - rh[k]) * u; gnd[i] = rg[k] + (rg[k + 1] - rg[k]) * u;
@@ -1123,6 +1158,86 @@ function buildHeliGltf() {
 }
 if (typeof module !== 'undefined') module.exports = buildHeliGltf;
 
+// ---- Lufträume (openAIP-GeoJSON) ----
+var Airspace = (function () {
+  const FT = 0.3048;
+  // openAIP-Typcodes
+  const TYPES = { 0: 'Sonstige', 1: 'ED-R', 2: 'ED-D', 3: 'ED-P', 4: 'CTR', 5: 'TMZ', 6: 'RMZ', 7: 'TMA', 8: 'TRA', 9: 'TSA',
+    10: 'FIR', 11: 'UIR', 12: 'ADIZ', 13: 'ATZ', 14: 'MATZ', 15: 'Airway', 16: 'MTR', 17: 'Alert', 18: 'Warning',
+    19: 'Protected', 20: 'HTZ', 21: 'Gliding', 22: 'TRP', 23: 'TIZ', 24: 'TIA', 25: 'MTA', 26: 'CTA', 27: 'ACC', 28: 'Sport',
+    29: 'Low Overflight', 30: 'MRT', 31: 'TFR', 32: 'VFR-Sektor', 33: 'FIS', 34: 'LTA', 35: 'UTA', 36: 'MCTR' };
+  const CLASSES = { 0: 'A', 1: 'B', 2: 'C', 3: 'D', 4: 'E', 5: 'F', 6: 'G', 8: '' };
+  const STR_TYPES = { CTR: 4, TMZ: 5, RMZ: 6, TMA: 7, R: 1, RESTRICTED: 1, D: 2, DANGER: 2, P: 3, PROHIBITED: 3, TRA: 8, TSA: 9, FIR: 10, UIR: 11, ATZ: 13 };
+
+  // Grenze -> {v: Meter, ref: 'GND'|'AGL'|'MSL'|'FL', txt}
+  function limit(l) {
+    if (l == null) return { v: 0, ref: 'GND', txt: 'GND' };
+    let value = +l.value || 0, unit = l.unit, ref = l.referenceDatum;
+    if (typeof unit === 'string') unit = /FL/i.test(unit) ? 6 : /^M/i.test(unit) ? 0 : 1;
+    if (typeof ref === 'string') ref = /GND|AGL|SFC/i.test(ref) ? 0 : /STD|FL/i.test(ref) ? 2 : 1;
+    if (unit === 6 || ref === 2) return { v: value * 100 * FT, ref: 'FL', txt: 'FL ' + String(value).padStart(3, '0') };
+    const m = unit === 0 ? value : value * FT, ftv = Math.round(unit === 0 ? value / FT : value);
+    if (ref === 0) return value === 0 ? { v: 0, ref: 'GND', txt: 'GND' } : { v: m, ref: 'AGL', txt: ftv + ' ft GND' };
+    return { v: m, ref: 'MSL', txt: ftv + ' ft MSL' };
+  }
+
+  function parse(text) {
+    const j = JSON.parse(text);
+    const feats = j.type === 'FeatureCollection' ? j.features : Array.isArray(j) ? j : (j.items || []);
+    const out = [];
+    for (const f of feats) {
+      const p = f.properties || f, g = f.geometry;
+      if (!g || !/Polygon/.test(g.type)) continue;
+      let type = p.type; if (typeof type === 'string') type = STR_TYPES[type.toUpperCase()] != null ? STR_TYPES[type.toUpperCase()] : 0;
+      let cls = p.icaoClass; if (typeof cls === 'string') cls = 'ABCDEFG'.indexOf(cls.toUpperCase());
+      const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+      for (const poly of polys) {
+        const ring = poly[0]; if (!ring || ring.length < 4) continue;
+        let w = 180, e = -180, s = 90, n = -90;
+        ring.forEach(([x, y]) => { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; });
+        out.push({ name: String(p.name || 'ohne Name'), type: type | 0, cls: cls == null ? 8 : cls, lo: limit(p.lowerLimit), hi: limit(p.upperLimit),
+          ring: ring.map(c => [+(+c[0]).toFixed(5), +(+c[1]).toFixed(5)]), bb: [w, s, e, n] });
+      }
+    }
+    if (!out.length) throw new Error('Keine Luftraum-Polygone gefunden. Erwartet wird GeoJSON (z. B. openAIP-Export).');
+    return out;
+  }
+
+  function label(a) { return (TYPES[a.type] || 'Luftraum') + (CLASSES[a.cls] ? ' ' + CLASSES[a.cls] : ''); }
+  function color(a) {
+    if ([1, 3].includes(a.type)) return '#ff3b3b';
+    if (a.type === 2) return '#ff9f1a';
+    if (a.type === 4 || a.type === 36) return '#ff4d6d';
+    if (a.type === 5) return '#b388ff';
+    if (a.type === 6) return '#3ddc84';
+    if ([8, 9].includes(a.type)) return '#ffcc00';
+    if (a.cls === 2) return '#4d8dff';
+    if (a.cls === 3) return '#2f6bff';
+    if (a.cls === 4) return '#8fb3ff';
+    return '#c0c8d0';
+  }
+  // relevant für VFR-Hubschrauber in Flugnähe
+  function relevant(a, showE) {
+    if ([10, 11, 15, 27, 33, 35].includes(a.type)) return false;
+    if (a.lo.ref !== 'GND' && a.lo.v > 3000) return false;
+    if (!showE && a.type === 0 && [4, 5, 6, 8].includes(a.cls)) return false;
+    return true;
+  }
+  function near(a, bb, pad) { return !(a.bb[2] < bb[0] - pad || a.bb[0] > bb[2] + pad || a.bb[3] < bb[1] - pad || a.bb[1] > bb[3] + pad); }
+  function inside(ring, x, y) {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  // Grenze in MSL-Metern (groundMSL = Geländehöhe MSL am Ort)
+  function toMSL(l, groundMSL) { return l.ref === 'GND' ? groundMSL : l.ref === 'AGL' ? groundMSL + l.v : l.v; }
+  return { parse, label, color, relevant, near, inside, toMSL };
+})();
+if (typeof module !== 'undefined') module.exports = Airspace;
+
 </script>
 <script>
 if (!window.Cesium) { document.getElementById('loading').textContent = 'Cesium konnte nicht geladen werden. Bitte Internetverbindung prüfen.'; }
@@ -1133,11 +1248,33 @@ else {
   const $ = id => document.getElementById(id);
   const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   const FT = 3.28084, KT = 1.94384, FPM = 196.850;
-  const st = { S: null, name: '', terrainProvider: null, terr: null, N: 47, how: '', extra: 0,
-    times: null, H: null, gnd: null, heli: null, statics: [], cam: 'overview', speed: 1, lastIdx: -1 };
-  let token = ''; try { token = localStorage.getItem('ionToken') || ''; } catch (e) {}
+  const st = { S: null, name: '', terrainProvider: null, terr: null, N: 47, how: '', extra: 0, k: 1,
+    times: null, H: null, gnd: null, heli: null, statics: [], cam: 'overview', speed: 1, lastIdx: -1,
+    asp: null, aspEnts: [], aspNear: [], showAsp: true, showE: false,
+    slot: 'std', models: {} };
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+  let token = ls('ionToken') || '';
+  st.k = 1; st.slot = ls('slot') || 'std'; st.showAsp = ls('showAsp') !== '0'; st.showE = ls('showE') === '1';
 
-  const modelUrl = URL.createObjectURL(new Blob([JSON.stringify(buildHeliGltf())], { type: 'model/gltf+json' }));
+  // kleiner IndexedDB-Speicher für Modelle und Luftraumdaten
+  const DB = (() => {
+    let p = null;
+    const open = () => p || (p = new Promise((res, rej) => {
+      try { const r = indexedDB.open('flugreplay', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); }
+    }));
+    const tx = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction('kv', mode), s = t.objectStore('kv'), r = fn(s);
+      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }));
+    return { get: k => tx('readonly', s => s.get(k)).catch(() => null), set: (k, v) => tx('readwrite', s => s.put(v, k)).catch(e => { msg('Speichern im Browser fehlgeschlagen: ' + fmtErr(e), true); }),
+      del: k => tx('readwrite', s => s.delete(k)).catch(() => null) };
+  })();
+
+  const stdModelUrl = URL.createObjectURL(new Blob([JSON.stringify(buildHeliGltf())], { type: 'model/gltf+json' }));
+  const SLOTS = { std: 'Standard (einfach)', r44: 'Robinson R44', g2: 'Cabri G2' };
+  function curModel() {
+    const m = st.models[st.slot];
+    return m && m.url ? m : { url: stdModelUrl, yaw: 0, scale: 1 };
+  }
 
   function msg(t, err) { const m = $('msg'); m.textContent = t; m.className = err ? 'err show' : (t ? 'show' : ''); }
 
@@ -1185,13 +1322,24 @@ else {
   const probe = new Image();
   probe.onerror = () => msg('Kartenbilder werden in dieser Ansicht blockiert (z. B. Vorschau in der Claude-App). Bitte die Datei in Safari/Chrome öffnen.', true);
   probe.src = ESRI.replace('{z}', '0').replace('{y}', '0').replace('{x}', '0') + '?probe=' + Date.now();
-  const scene = viewer.scene; window.__v = viewer; window.__st = st;
+  const scene = viewer.scene; window.__v = viewer; window.__st = st; window.__dbg = { calibrate: () => calibrate(), status: () => status() };
   if (scene.moon) scene.moon.show = false;
   scene.backgroundColor = CB.Color.fromCssColorString('#0d1418');
   scene.globe.depthTestAgainstTerrain = true;
   scene.globe.maximumScreenSpaceError = 2.5;
   scene.screenSpaceCameraController.enableCollisionDetection = true;
   viewer.clock.clockRange = CB.ClockRange.CLAMPED;
+  // Relief sichtbar machen: Licht + Überhöhung
+  scene.globe.enableLighting = true;
+  scene.globe.dynamicAtmosphereLighting = false;
+  function setLight(lon, lat) {
+    const az = 315 * Math.PI / 180, el = 32 * Math.PI / 180;
+    const toSun = new CB.Cartesian3(Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el));
+    const m = CB.Transforms.eastNorthUpToFixedFrame(CB.Cartesian3.fromDegrees(lon, lat));
+    const d = CB.Matrix4.multiplyByPointAsVector(m, toSun, new CB.Cartesian3());
+    CB.Cartesian3.negate(CB.Cartesian3.normalize(d, d), d);
+    scene.light = new CB.DirectionalLight({ direction: d, intensity: 2.2 });
+  }
 
   function setTerrain() {
     if (!token) { const had = !!st.terr; st.terrainProvider = null; st.terr = null; scene.terrainProvider = new CB.EllipsoidTerrainProvider(); status(); if (had) rebuild(); return; }
@@ -1210,11 +1358,14 @@ else {
     if (!st.S || !st.terrainProvider) { rebuild(); return; }
     const cart = st.S.raw.map(p => CB.Cartographic.fromDegrees(p.lon, p.lat));
     $('tstat').textContent = 'Gelände wird abgetastet …';
-    CB.sampleTerrainMostDetailed(st.terrainProvider, cart).then(res => {
+    st.calibrating = true;
+    const tp = st.terrainProvider;
+    CB.sampleTerrainMostDetailed(tp, cart).catch(() => CB.sampleTerrain(tp, 12, cart)).then(res => {
+      st.calibrating = false;
       st.terr = res.map(c => c.height || 0);
       const e = FlightData.estimateN(st.S, st.terr); st.N = e.N; st.how = e.how;
       status(); rebuild();
-    }).catch(e => { st.terr = null; $('tstat').textContent = 'Abtasten fehlgeschlagen: ' + fmtErr(e); rebuild(); });
+    }).catch(e => { st.calibrating = false; st.terr = null; rebuild(); $('tstat').textContent = 'Abtasten des Geländes fehlgeschlagen: ' + fmtErr(e); });
   }
 
   function status() {
@@ -1222,6 +1373,9 @@ else {
       ? 'Geländemodus an. Höhe = ADS-B (MSL) + Geoid ' + st.N.toFixed(1) + ' m (' + st.how + ')' + (st.extra ? ', Korrektur ' + st.extra + ' m' : '') + '.'
       : 'Flacher Modus: ohne Gelände wird die Höhe relativ zu Start- und Landeplatz dargestellt.';
     $('agl-l').textContent = st.terr ? 'AGL' : 'über Platz';
+    const b = $('tbadge');
+    b.textContent = st.terr ? '3D-Gelände an' : (token ? 'Gelände lädt …' : 'Gelände aus · Token im Zahnrad-Menü');
+    b.className = st.terr ? 'on' : '';
   }
 
   // ---------- Szene bauen ----------
@@ -1230,6 +1384,8 @@ else {
       const { tracks, name } = parseKML(text);
       st.S = FlightData.build(tracks); st.name = name || label || 'Flug';
       st.times = Array.from(st.S.t, ms => CB.JulianDate.fromDate(new Date(ms)));
+      setLight(st.S.lon[0], st.S.lat[0]);
+      st.terr = null;
       msg('');
       legs();
       if (st.terrainProvider) calibrate(); else rebuild();
@@ -1242,18 +1398,17 @@ else {
   function rebuild() {
     const S = st.S; if (!S) return;
     st.statics.forEach(e => viewer.entities.remove(e)); st.statics = [];
-    if (st.heli) viewer.entities.remove(st.heli);
-    const { H, gnd } = FlightData.heights(S, st.terr, st.N, st.extra); st.H = H; st.gnd = gnd;
+    if (st.mark) viewer.entities.remove(st.mark);
+    const k = st.terr ? st.k : 1;
+    const { H, gnd } = FlightData.heights(S, st.terr, st.N, st.extra, k); st.H = H; st.gnd = gnd;
+    const mdl = curModel(), yaw = (mdl.yaw || 0) * Math.PI / 180;
     const times = st.times, n = S.n;
     const cart = new Array(n);
     for (let i = 0; i < n; i++) cart[i] = CB.Cartesian3.fromDegrees(S.lon[i], S.lat[i], H[i]);
     st.bs = CB.BoundingSphere.fromPoints(cart);
-    const pos = new CB.SampledPositionProperty();
-    pos.addSamples(times, cart);
+    const pos = new CB.SampledPositionProperty(); pos.addSamples(times, cart);
     pos.forwardExtrapolationType = pos.backwardExtrapolationType = CB.ExtrapolationType.HOLD;
-    const ori = new CB.SampledProperty(CB.Quaternion);
-    ori.addSamples(times, cart.map((c, i) => CB.Transforms.headingPitchRollQuaternion(c, new CB.HeadingPitchRoll(S.hdg[i] - Math.PI / 2, S.pitch[i], S.roll[i]))));
-    ori.forwardExtrapolationType = ori.backwardExtrapolationType = CB.ExtrapolationType.HOLD;
+    st.yaw = yaw; ensureModel(mdl);
 
     // Spur: Luft (Linie + Vorhang) und Boden
     const step = Math.max(1, Math.round(2000 / S.dt));
@@ -1288,9 +1443,8 @@ else {
       });
     });
 
-    st.heli = viewer.entities.add({
-      name: st.name, position: pos, orientation: ori,
-      model: { uri: modelUrl, minimumPixelSize: 54, maximumScale: 250, runAnimations: true },
+    // echte Position: Leuchtspur, Kamera
+    st.mark = viewer.entities.add({ position: pos,
       path: { leadTime: 0, trailTime: 150, width: 6, resolution: 1,
         material: new CB.PolylineGlowMaterialProperty({ glowPower: 0.22, color: CB.Color.fromCssColorString('#ffb020') }) },
       viewFrom: new CB.Cartesian3(-160, -160, 80)
@@ -1300,10 +1454,120 @@ else {
     if (CB.JulianDate.lessThan(c.currentTime, c.startTime) || CB.JulianDate.greaterThan(c.currentTime, c.stopTime)) c.currentTime = times[0].clone();
     $('slider').max = n - 1;
     paintSlider();
-    if (st.cam === 'follow') viewer.trackedEntity = st.heli;
+    if (st.cam === 'follow') viewer.trackedEntity = st.mark;
     status();
+    drawAirspace();
     st.lastIdx = -1; ui();
   }
+
+  // ---------- Hubschrauber als Modell-Primitive ----------
+  function ensureModel(mdl) {
+    if (st.modelSrc === mdl.url) { if (st.prim) st.prim.scale = mdl.scale || 1; return; }
+    st.modelSrc = mdl.url;
+    if (st.prim) { scene.primitives.remove(st.prim); st.prim = null; }
+    CB.Model.fromGltfAsync({ url: mdl.url, minimumPixelSize: 54, maximumScale: 250, scale: mdl.scale || 1, cull: false }).then(m => {
+      if (st.modelSrc !== mdl.url) { m.destroy(); return; }
+      st.prim = scene.primitives.add(m);
+      m.readyEvent.addEventListener(() => { try { m.activeAnimations.addAll({ loop: CB.ModelAnimationLoop.REPEAT }); } catch (e) {} });
+    }).catch(e => msg('Modell konnte nicht geladen werden: ' + fmtErr(e), true));
+  }
+  const _enu = new CB.Matrix4(), _rot = new CB.Matrix3(), _rm = new CB.Matrix4(), _sc = new CB.Matrix4(), _hpr = new CB.HeadingPitchRoll();
+  scene.preRender.addEventListener(() => {
+    if (!st.prim || !st.S || !st.H) return;
+    const S = st.S, ms = CB.JulianDate.toDate(viewer.clock.currentTime).getTime(), f = Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
+    const a = Math.floor(f), b = Math.min(S.n - 1, a + 1), u = f - a, L = (arr) => arr[a] + (arr[b] - arr[a]) * u;
+    const k = scene.verticalExaggeration || 1, rel = scene.verticalExaggerationRelativeHeight || 0;
+    const h = L(st.H), hm = k === 1 ? h : rel + (h - rel) / k;   // Cesium überhöht Modelle im Shader: gegenrechnen
+    const p = CB.Cartesian3.fromDegrees(L(S.lon), L(S.lat), hm);
+    CB.Transforms.eastNorthUpToFixedFrame(p, undefined, _enu);
+    _hpr.heading = L(S.hdg) - Math.PI / 2 + (st.yaw || 0); _hpr.pitch = L(S.pitch); _hpr.roll = L(S.roll);
+    CB.Matrix3.fromHeadingPitchRoll(_hpr, _rot);
+    CB.Matrix4.fromRotationTranslation(_rot, CB.Cartesian3.ZERO, _rm);
+    CB.Matrix4.fromScale(new CB.Cartesian3(1, 1, 1 / k), _sc);
+    CB.Matrix4.multiply(_enu, _sc, _enu); CB.Matrix4.multiply(_enu, _rm, _enu);
+    st.prim.modelMatrix = _enu;
+  });
+
+  // ---------- Lufträume ----------
+  function aspRefs() {
+    const S = st.S, k = st.terr ? st.k : 1;
+    const flatRef = S.segs.map(([a]) => S.raw[a].altS - 1).sort((x, y) => x - y)[0] || 0; // Platzhöhe MSL (≈)
+    let gEll = 0;
+    if (st.terr) { const g = st.terr.slice().sort((x, y) => x - y); gEll = g[Math.floor(g.length / 2)]; }
+    return { flatRef, gEll, k, gMSL: st.terr ? gEll - st.N : flatRef };
+  }
+  // MSL-Meter -> Darstellungshöhe
+  function aspH(l, R) {
+    if (st.terr) {
+      if (l.ref === 'GND') return R.gEll * R.k - 400;
+      if (l.ref === 'AGL') return R.gEll * R.k + l.v;
+      return l.v + st.N + R.gEll * (R.k - 1);
+    }
+    if (l.ref === 'GND') return -200;
+    if (l.ref === 'AGL') return l.v;
+    return l.v - R.flatRef;
+  }
+  function drawAirspace() {
+    st.aspEnts.forEach(e => viewer.entities.remove(e)); st.aspEnts = []; st.aspNear = [];
+    if (!st.asp || !st.S) { aspList(); return; }
+    const S = st.S; let w = 180, e = -180, s = 90, n = -90;
+    for (let i = 0; i < S.n; i += 20) { w = Math.min(w, S.lon[i]); e = Math.max(e, S.lon[i]); s = Math.min(s, S.lat[i]); n = Math.max(n, S.lat[i]); }
+    st.aspNear = st.asp.filter(a => Airspace.near(a, [w, s, e, n], 0.35) && Airspace.relevant(a, st.showE));
+    const R = aspRefs(); st.aspR = R;
+    if (st.showAsp) st.aspNear.forEach(a => {
+      const col = CB.Color.fromCssColorString(Airspace.color(a));
+      let lo = aspH(a.lo, R), hi = aspH(a.hi, R); if (hi <= lo) hi = lo + 50;
+      const pos = CB.Cartesian3.fromDegreesArray(a.ring.flat());
+      st.aspEnts.push(viewer.entities.add({ polygon: { hierarchy: pos, height: lo, extrudedHeight: hi,
+        material: col.withAlpha(0.09), outline: true, outlineColor: col.withAlpha(0.75) } }));
+      st.aspEnts.push(viewer.entities.add({ polyline: { positions: CB.Cartesian3.fromDegreesArrayHeights(a.ring.flatMap(c => [c[0], c[1], hi])), width: 2, material: col.withAlpha(0.9) } }));
+    });
+    aspList();
+  }
+  function aspList() {
+    const el = $('asplist');
+    if (!st.asp) { $('aspstat').textContent = 'Keine Luftraumdaten geladen.'; el.innerHTML = ''; return; }
+    $('aspstat').textContent = st.asp.length + ' Lufträume gespeichert, ' + st.aspNear.length + ' im Bereich dieses Flugs.';
+    el.innerHTML = st.aspNear.slice(0, 60).map(a => '<li><i style="background:' + Airspace.color(a) + '"></i><b></b><span></span></li>').join('');
+    Array.from(el.children).forEach((li, i) => { const a = st.aspNear[i]; li.children[1].textContent = Airspace.label(a) + ' ' + a.name; li.children[2].textContent = a.lo.txt + ' – ' + a.hi.txt; });
+  }
+  function aspNow(i) {
+    const S = st.S; if (!st.aspNear.length || S.air[i] < 0.5) return '';
+    const R = st.aspR, alt = S.alt[i];
+    const hits = st.aspNear.filter(a => {
+      if (!Airspace.inside(a.ring, S.lon[i], S.lat[i])) return false;
+      return alt >= Airspace.toMSL(a.lo, R.gMSL) - 1 && alt <= Airspace.toMSL(a.hi, R.gMSL) + 1;
+    });
+    return hits.map(a => Airspace.label(a) + ' ' + a.name).join(' · ');
+  }
+  function loadAirspace(text) {
+    try {
+      const list = Airspace.parse(text);
+      st.asp = list; DB.set('asp', JSON.stringify(list));
+      drawAirspace(); st.lastIdx = -1; ui();
+      msg(list.length + ' Lufträume geladen.');
+      setTimeout(() => { if ($('msg').textContent.endsWith('geladen.')) msg(''); }, 3500);
+    } catch (e) { msg('Luftraumdatei: ' + fmtErr(e), true); }
+  }
+
+  // ---------- Modelle ----------
+  function modelUi() {
+    $('mslot').value = st.slot;
+    const m = st.models[st.slot], own = st.slot !== 'std';
+    $('mown').hidden = !own;
+    if (own) {
+      $('mstat').textContent = m && m.url ? 'Eigenes Modell geladen (' + m.name + ').' : 'Noch kein Modell geladen. Bis dahin wird das Standardmodell gezeigt.';
+      $('myaw').value = String(m ? m.yaw || 0 : 0); $('mscale').value = m ? m.scale || 1 : 1;
+    }
+  }
+  async function restoreModels() {
+    for (const s of ['r44', 'g2']) {
+      const r = await DB.get('model-' + s);
+      if (r && r.blob) st.models[s] = { url: URL.createObjectURL(r.blob), name: r.name, yaw: r.yaw || 0, scale: r.scale || 1, blob: r.blob };
+    }
+    modelUi(); if (st.slot !== 'std' && st.models[st.slot]) rebuild();
+  }
+  function saveModelMeta() { const m = st.models[st.slot]; if (m) DB.set('model-' + st.slot, { blob: m.blob, name: m.name, yaw: m.yaw, scale: m.scale }); }
 
   function legs() {
     const S = st.S, sel = $('legs');
@@ -1351,6 +1615,7 @@ else {
     const vs = air ? Math.round(S.vs[i] * FPM / 10) * 10 : 0;
     $('vs').textContent = (vs > 0 ? '+' : '') + vs;
     $('hdg').textContent = String(Math.round(((S.hdg[i] * 180 / Math.PI) % 360 + 360) % 360) || 360).padStart(3, '0');
+    const inA = aspNow(i); $('asp').textContent = inA; $('asp').hidden = !inA;
     $('play').setAttribute('aria-label', viewer.clock.shouldAnimate ? 'Pause' : 'Abspielen');
     $('play').classList.toggle('on', viewer.clock.shouldAnimate);
   }
@@ -1361,8 +1626,8 @@ else {
 
   // Kamera hinter dem Heli
   scene.preRender.addEventListener(() => {
-    if (st.cam !== 'chase' || !st.heli) return;
-    const p = st.heli.position.getValue(viewer.clock.currentTime); if (!p) return;
+    if (st.cam !== 'chase' || !st.mark) return;
+    const p = st.mark.position.getValue(viewer.clock.currentTime); if (!p) return;
     const S = st.S, ms = CB.JulianDate.toDate(viewer.clock.currentTime).getTime(), f = (ms - S.t0) / S.dt;
     const a = Math.max(0, Math.min(S.n - 1, Math.floor(f))), b = Math.min(S.n - 1, a + 1), u = Math.min(1, Math.max(0, f - a));
     const h = S.hdg[a] + (S.hdg[b] - S.hdg[a]) * u;
@@ -1377,7 +1642,7 @@ else {
     scene.camera.lookAtTransform(CB.Matrix4.IDENTITY);
     scene.screenSpaceCameraController.enableInputs = m !== 'chase';
     $('zoom').hidden = m !== 'chase';
-    if (m === 'follow' && st.heli) viewer.trackedEntity = st.heli;
+    if (m === 'follow' && st.mark) viewer.trackedEntity = st.mark;
     if (m === 'overview' && st.bs) scene.camera.flyToBoundingSphere(st.bs, { duration: 1.2, offset: new CB.HeadingPitchRange(0, -0.75, st.bs.radius * 4) });
   }
 
@@ -1415,10 +1680,28 @@ else {
   $('clear').onclick = () => { $('token').value = ''; $('save').onclick(); };
   $('off').oninput = e => { st.extra = +e.target.value; $('offv').textContent = (st.extra > 0 ? '+' : '') + st.extra + ' m'; };
   $('off').onchange = () => { rebuild(); };
+  $('aspfile').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadAirspace); e.target.value = ''; };
+  $('aspshow').checked = st.showAsp; $('aspE').checked = st.showE;
+  $('aspshow').onchange = e => { st.showAsp = e.target.checked; ls('showAsp', st.showAsp ? '1' : '0'); drawAirspace(); };
+  $('aspE').onchange = e => { st.showE = e.target.checked; ls('showE', st.showE ? '1' : '0'); drawAirspace(); st.lastIdx = -1; ui(); };
+  $('aspdel').onclick = () => { st.asp = null; DB.del('asp'); drawAirspace(); st.lastIdx = -1; ui(); };
+  $('mslot').onchange = e => { st.slot = e.target.value; ls('slot', st.slot); modelUi(); rebuild(); };
+  $('mfile').onchange = e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!/\.glb$/i.test(f.name)) { msg('Bitte eine .glb-Datei wählen (glTF als eine Datei).', true); return; }
+    const old = st.models[st.slot]; if (old && old.url) URL.revokeObjectURL(old.url);
+    st.models[st.slot] = { url: URL.createObjectURL(f), name: f.name, yaw: old ? old.yaw : 0, scale: old ? old.scale : 1, blob: f };
+    saveModelMeta(); modelUi(); rebuild();
+  };
+  $('myaw').onchange = e => { const m = st.models[st.slot]; if (!m) return; m.yaw = +e.target.value; saveModelMeta(); rebuild(); };
+  $('mscale').onchange = e => { const m = st.models[st.slot]; if (!m) return; m.scale = Math.max(0.01, +e.target.value || 1); saveModelMeta(); rebuild(); };
+  $('mdel').onclick = () => { const m = st.models[st.slot]; if (m && m.url) URL.revokeObjectURL(m.url); delete st.models[st.slot]; DB.del('model-' + st.slot); modelUi(); rebuild(); };
 
   $('loading').remove();
   load($('demo').textContent, 'D-HTAG');
   setTerrain();
+  modelUi(); restoreModels();
+  DB.get('asp').then(t => { if (t) { try { st.asp = JSON.parse(t); drawAirspace(); } catch (e) {} } });
   if (location.protocol === 'file:') msg('Die Datei ist lokal geöffnet (file://). So kann Cesium Erde und Spur nicht berechnen. Bitte über eine Webadresse öffnen, z. B. GitHub Pages.', true);
 }
 
