@@ -82,6 +82,7 @@ label.ib input{display:none}
 #zoom{display:flex;gap:6px}#zoom[hidden]{display:none}
 #zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:22px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-within{outline:2px solid var(--cy);outline-offset:2px}
+@media(min-width:2200px){#top,#dock,#sheet{zoom:1.45}}@media(min-width:3000px){#top,#dock,#sheet{zoom:1.9}}
 @media(max-width:420px){#hud b{font-size:18px}#hud div{padding:0 7px}.seg button{padding:0 8px}}
 </style>
 <div id="dock" class="pnl">
@@ -136,6 +137,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
   <input id="off" type="range" min="-60" max="60" step="1" value="0" aria-label="Höhenkorrektur in Metern">
   <p>Hinweise: ADS-B liefert die Richtung über Grund, nicht das Heading. Beim Schweben wird die letzte Richtung gehalten. Längs- und Querneigung sind aus Beschleunigung und Kurvenrate geschätzt. ADS-B-Höhen sind in 25-ft-Stufen und werden geglättet.</p>
   <h2 class="h2b">Anzeige</h2>
+  <label class="lbl">Bildqualität
+    <select id="res" class="inp"><option value="auto">Automatisch (empfohlen)</option><option value="sharp">Scharf (HiDPI, braucht starke Grafik)</option><option value="fast">Leistung (für schwache Geräte)</option></select></label>
+  <p id="resinfo" style="font-size:12.5px;margin-top:0"></p>
   <label class="lbl">Flugspur
     <select id="win" class="inp"><option value="0">ganze Spur</option><option value="30">±30 Sekunden um den Heli</option><option value="60">±1 Minute um den Heli</option><option value="120">±2 Minuten um den Heli</option><option value="300">±5 Minuten um den Heli</option></select></label>
   <label class="chk"><input id="owall" type="checkbox" checked> Höhenvorhang bzw. Bodenspur</label>
@@ -162,7 +166,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
   <div class="btns"><button id="aspdel">Luftraumdaten löschen</button></div>
   <p>Daten von <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a> (CC BY-NC 4.0). Nur zur Veranschaulichung, nicht zur Flugvorbereitung. Höhen in FL werden vereinfacht wie MSL gezeigt; GND/AGL-Grenzen beziehen sich auf eine mittlere Geländehöhe.</p>
   <div class="btns"><button id="close" class="pri">Fertig</button></div>
-  <p style="font-size:12px">Version 7.1 · Cesium 1.138</p>
+  <p style="font-size:12px">Version 7.2 · Cesium 1.138</p>
 </div>
 
 <script>
@@ -1338,6 +1342,25 @@ else {
   scene.backgroundColor = CB.Color.fromCssColorString('#0d1418');
   scene.globe.depthTestAgainstTerrain = true;
   scene.globe.maximumScreenSpaceError = 2.5;
+  // HiDPI: in echter Gerätepixel-Auflösung rendern, aber Pixelmenge begrenzen (4K/Retina)
+  st.res = ls('res') || 'auto';
+  viewer.useBrowserRecommendedResolution = false;
+  scene.postProcessStages.fxaa.enabled = true;
+  function applyRes() {
+    const dpr = window.devicePixelRatio || 1, w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    const cap = st.res === 'sharp' ? 9.5e6 : st.res === 'fast' ? 1.2e6 : 4.2e6;
+    const scale = Math.min(1, Math.sqrt(cap / (w * h * dpr * dpr)));
+    viewer.resolutionScale = scale;
+    const el = $('resinfo');
+    if (el) el.textContent = 'Bildschirm ' + w + '×' + h + ' bei Faktor ' + (+dpr.toFixed(2)) + ' – gerendert werden ' + Math.round(w * dpr * scale) + '×' + Math.round(h * dpr * scale) + ' Pixel.';
+  }
+  applyRes();
+  window.addEventListener('resize', applyRes);
+  if (window.matchMedia) try { window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)').addEventListener('change', applyRes); } catch (e) {}
+  scene.canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    msg('Die Grafikkarte hat die 3D-Ansicht abgebrochen. Stell unter dem Zahnrad die Qualität auf „Leistung“ und lade die Seite neu.', true);
+  });
   scene.screenSpaceCameraController.enableCollisionDetection = true;
   viewer.clock.clockRange = CB.ClockRange.CLAMPED;
   // Relief sichtbar machen: Licht + Überhöhung
@@ -1720,6 +1743,8 @@ else {
   $('exag').value = st.k; $('exagv').textContent = st.k.toFixed(1).replace('.', ',') + '×';
   $('exag').oninput = e => { $('exagv').textContent = (+e.target.value).toFixed(1).replace('.', ',') + '×'; };
   $('exag').onchange = e => { st.k = +e.target.value; ls('exag', String(st.k)); scene.verticalExaggeration = st.k; setContour(); status(); rebuild(); };
+  $('res').value = st.res;
+  $('res').onchange = e => { st.res = e.target.value; ls('res', st.res); applyRes(); };
   $('win').value = String(st.win);
   $('win').onchange = e => { st.win = +e.target.value; ls('win', String(st.win)); rebuild(); };
   [['owall', 'wall'], ['oplumb', 'plumb'], ['olabels', 'labels'], ['ocontour', 'contour']].forEach(([id, key]) => {
