@@ -111,7 +111,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
 .btns button{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);cursor:pointer;font-weight:600}
 .btns button.pri{background:var(--am);color:#1b1205;border:0}
 #tstat{font-size:13.5px;color:var(--ink);margin:8px 0 14px;padding:8px 10px;border-radius:8px;background:rgba(90,209,255,.1)}
-#off{width:100%;accent-color:var(--am);height:30px}
+#off,.rng{width:100%;accent-color:var(--am);height:30px}
+.lbl{display:block;font-size:13px;color:var(--dim);margin:6px 0}
 .h2b{margin-top:22px!important;padding-top:14px;border-top:1px solid var(--line)}
 .inp{width:100%;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
 .inp option{color:#111}
@@ -128,9 +129,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
   <input id="token" type="text" autocomplete="off" spellcheck="false" placeholder="Cesium-ion-Token">
   <div class="btns"><button id="save" class="pri">Speichern &amp; Gelände laden</button><button id="clear">Token entfernen</button></div>
   <div id="tstat">–</div>
+  <p style="margin-bottom:2px">Geländeüberhöhung <b id="exagv">1,5×</b>. Macht Hügel deutlicher; der Heli und seine Höhe über Grund bleiben echt.</p>
+  <input id="exag" class="rng" type="range" min="1" max="3" step="0.5" value="1.5" aria-label="Geländeüberhöhung">
+  <label class="chk"><input id="ocontour" type="checkbox"> Höhenlinien (alle 50 m)</label>
   <p style="margin-bottom:2px">Höhenkorrektur <b id="offv">0 m</b>. Hilft, falls der Track sichtbar zu hoch oder zu tief liegt.</p>
   <input id="off" type="range" min="-60" max="60" step="1" value="0" aria-label="Höhenkorrektur in Metern">
   <p>Hinweise: ADS-B liefert die Richtung über Grund, nicht das Heading. Beim Schweben wird die letzte Richtung gehalten. Längs- und Querneigung sind aus Beschleunigung und Kurvenrate geschätzt. ADS-B-Höhen sind in 25-ft-Stufen und werden geglättet.</p>
+  <h2 class="h2b">Anzeige</h2>
+  <label class="lbl">Flugspur
+    <select id="win" class="inp"><option value="0">ganze Spur</option><option value="30">±30 Sekunden um den Heli</option><option value="60">±1 Minute um den Heli</option><option value="120">±2 Minuten um den Heli</option><option value="300">±5 Minuten um den Heli</option></select></label>
+  <label class="chk"><input id="owall" type="checkbox" checked> Höhenvorhang bzw. Bodenspur</label>
+  <label class="chk"><input id="oplumb" type="checkbox" checked> Lotlinie vom Heli zum Boden</label>
+  <label class="chk"><input id="olabels" type="checkbox" checked> Start- und Landemarken</label>
   <h2 class="h2b">Hubschraubermodell</h2>
   <select id="mslot" class="inp" aria-label="Modell wählen"><option value="std">Standard (einfach)</option><option value="r44">Robinson R44 (eigene Datei)</option><option value="g2">Cabri G2 (eigene Datei)</option></select>
   <div id="mown" hidden>
@@ -152,7 +162,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
   <div class="btns"><button id="aspdel">Luftraumdaten löschen</button></div>
   <p>Daten von <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a> (CC BY-NC 4.0). Nur zur Veranschaulichung, nicht zur Flugvorbereitung. Höhen in FL werden vereinfacht wie MSL gezeigt; GND/AGL-Grenzen beziehen sich auf eine mittlere Geländehöhe.</p>
   <div class="btns"><button id="close" class="pri">Fertig</button></div>
-  <p style="font-size:12px">Version 6 · Cesium 1.138</p>
+  <p style="font-size:12px">Version 7 · Cesium 1.138</p>
 </div>
 
 <script>
@@ -1254,7 +1264,8 @@ else {
     slot: 'std', models: {} };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   let token = ls('ionToken') || '';
-  st.k = 1; st.slot = ls('slot') || 'std'; st.showAsp = ls('showAsp') !== '0'; st.showE = ls('showE') === '1';
+  st.k = +(ls('exag') || 1.5);
+  st.win = +(ls('win') || 0); st.wall = ls('wall') !== '0'; st.plumb = ls('plumb') !== '0'; st.labels = ls('labels') !== '0'; st.contour = ls('contour') === '1'; st.slot = ls('slot') || 'std'; st.showAsp = ls('showAsp') !== '0'; st.showE = ls('showE') === '1';
 
   // kleiner IndexedDB-Speicher für Modelle und Luftraumdaten
   const DB = (() => {
@@ -1331,7 +1342,12 @@ else {
   viewer.clock.clockRange = CB.ClockRange.CLAMPED;
   // Relief sichtbar machen: Licht + Überhöhung
   scene.globe.enableLighting = true;
+  scene.verticalExaggeration = st.k;
   scene.globe.dynamicAtmosphereLighting = false;
+  function setContour() {
+    scene.globe.material = st.contour ? CB.Material.fromType('ElevationContour', { color: CB.Color.WHITE.withAlpha(0.55), spacing: 50 * st.k, width: 1.5 }) : undefined;
+  }
+  setContour();
   function setLight(lon, lat) {
     const az = 315 * Math.PI / 180, el = 32 * Math.PI / 180;
     const toSun = new CB.Cartesian3(Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el));
@@ -1345,7 +1361,7 @@ else {
     if (!token) { const had = !!st.terr; st.terrainProvider = null; st.terr = null; scene.terrainProvider = new CB.EllipsoidTerrainProvider(); status(); if (had) rebuild(); return; }
     CB.Ion.defaultAccessToken = token;
     $('tstat').textContent = 'Gelände wird geladen …';
-    CB.CesiumTerrainProvider.fromIonAssetId(1).then(tp => {
+    CB.CesiumTerrainProvider.fromIonAssetId(1, { requestVertexNormals: true }).then(tp => {
       scene.terrainProvider = tp; st.terrainProvider = tp; calibrate();
     }).catch(e => {
       st.terrainProvider = null; st.terr = null;
@@ -1374,7 +1390,7 @@ else {
       : 'Flacher Modus: ohne Gelände wird die Höhe relativ zu Start- und Landeplatz dargestellt.';
     $('agl-l').textContent = st.terr ? 'AGL' : 'über Platz';
     const b = $('tbadge');
-    b.textContent = st.terr ? '3D-Gelände an' : (token ? 'Gelände lädt …' : 'Gelände aus · Token im Zahnrad-Menü');
+    b.textContent = st.terr ? '3D-Gelände an' + (st.k > 1 ? ' · ' + st.k.toFixed(1).replace('.', ',') + '× überhöht' : '') : (token ? 'Gelände lädt …' : 'Gelände aus · Token im Zahnrad-Menü');
     b.className = st.terr ? 'on' : '';
   }
 
@@ -1405,7 +1421,8 @@ else {
     const times = st.times, n = S.n;
     const cart = new Array(n);
     for (let i = 0; i < n; i++) cart[i] = CB.Cartesian3.fromDegrees(S.lon[i], S.lat[i], H[i]);
-    st.bs = CB.BoundingSphere.fromPoints(cart);
+    st.bs = CB.BoundingSphere.fromPoints(cart); st.cart = cart;
+    st.gcart = new Array(n); for (let i = 0; i < n; i++) st.gcart[i] = CB.Cartesian3.fromDegrees(S.lon[i], S.lat[i], gnd[i] + 0.3);
     const pos = new CB.SampledPositionProperty(); pos.addSamples(times, cart);
     pos.forwardExtrapolationType = pos.backwardExtrapolationType = CB.ExtrapolationType.HOLD;
     st.yaw = yaw; ensureModel(mdl);
@@ -1419,20 +1436,41 @@ else {
       cur.idx.push(i);
     }
     if (cur && cur.idx[cur.idx.length - 1] !== n - 1) cur.idx.push(n - 1);
+    const full = !st.win;
     runs.forEach(r => {
       if (r.idx.length < 2) return;
       const p = r.idx.map(i => cart[i]);
       if (r.air) {
-        st.statics.push(viewer.entities.add({ polyline: { positions: p, width: 2.5, material: CB.Color.fromCssColorString('#5ad1ff') } }));
-        st.statics.push(viewer.entities.add({ wall: { positions: p, maximumHeights: r.idx.map(i => H[i]), minimumHeights: r.idx.map(i => gnd[i]),
+        if (full) st.statics.push(viewer.entities.add({ polyline: { positions: p, width: 2.5, material: CB.Color.fromCssColorString('#5ad1ff') } }));
+        if (full && st.wall) st.statics.push(viewer.entities.add({ wall: { positions: p, maximumHeights: r.idx.map(i => H[i]), minimumHeights: r.idx.map(i => gnd[i]),
           material: CB.Color.fromCssColorString('#5ad1ff').withAlpha(0.14), outline: false } }));
-      } else {
+      } else if (full) {
         st.statics.push(viewer.entities.add({ polyline: { positions: p, width: 2.5, clampToGround: !!st.terr,
           material: new CB.PolylineDashMaterialProperty({ color: CB.Color.WHITE.withAlpha(0.85), dashLength: 10 }) } }));
       }
     });
+    // Spur-Fenster um den Heli (±win Sekunden)
+    if (!full) {
+      const wstep = Math.max(1, Math.round(1000 / S.dt));
+      const winPts = (arr) => new CB.CallbackProperty(t => {
+        const f = (CB.JulianDate.toDate(t).getTime() - S.t0) / S.dt, w = st.win * 1000 / S.dt;
+        const a = Math.max(0, Math.floor(f - w)), b = Math.min(n - 1, Math.ceil(f + w)), out = [];
+        for (let i = a; i <= b; i += wstep) out.push(arr[i]);
+        if (out.length < 2) out.push(arr[Math.min(n - 1, a + 1)]);
+        return out;
+      }, false);
+      st.statics.push(viewer.entities.add({ polyline: { positions: winPts(cart), width: 3, material: CB.Color.fromCssColorString('#5ad1ff') } }));
+      if (st.wall) st.statics.push(viewer.entities.add({ polyline: { positions: winPts(st.gcart), width: 2,
+        material: new CB.PolylineDashMaterialProperty({ color: CB.Color.WHITE.withAlpha(0.7), dashLength: 12 }) } }));
+    }
+    // Lotlinie vom Heli zum Boden
+    if (st.plumb) st.statics.push(viewer.entities.add({ polyline: { width: 1.5, material: CB.Color.WHITE.withAlpha(0.8),
+      positions: new CB.CallbackProperty(t => {
+        const f = Math.max(0, Math.min(n - 1, (CB.JulianDate.toDate(t).getTime() - S.t0) / S.dt)), i = Math.round(f);
+        return S.air[i] > 0.5 ? [cart[i], st.gcart[i]] : [];
+      }, false) } }));
     // Start/Landung
-    S.segs.forEach(([a, b]) => {
+    if (st.labels) S.segs.forEach(([a, b]) => {
       [[a, 'Start'], [b, 'Landung']].forEach(([k, txt]) => {
         const i = idxAt(S.raw[k].t);
         st.statics.push(viewer.entities.add({ position: cart[i],
@@ -1445,7 +1483,7 @@ else {
 
     // echte Position: Leuchtspur, Kamera
     st.mark = viewer.entities.add({ position: pos,
-      path: { leadTime: 0, trailTime: 150, width: 6, resolution: 1,
+      path: { leadTime: 0, trailTime: st.win ? Math.min(150, st.win) : 150, width: 6, resolution: 1,
         material: new CB.PolylineGlowMaterialProperty({ glowPower: 0.22, color: CB.Color.fromCssColorString('#ffb020') }) },
       viewFrom: new CB.Cartesian3(-160, -160, 80)
     });
@@ -1465,7 +1503,7 @@ else {
     if (st.modelSrc === mdl.url) { if (st.prim) st.prim.scale = mdl.scale || 1; return; }
     st.modelSrc = mdl.url;
     if (st.prim) { scene.primitives.remove(st.prim); st.prim = null; }
-    CB.Model.fromGltfAsync({ url: mdl.url, minimumPixelSize: 54, maximumScale: 250, scale: mdl.scale || 1, cull: false }).then(m => {
+    CB.Model.fromGltfAsync({ url: mdl.url, minimumPixelSize: 54, maximumScale: 250, scale: mdl.scale || 1, cull: false, enableVerticalExaggeration: false }).then(m => {
       if (st.modelSrc !== mdl.url) { m.destroy(); return; }
       st.prim = scene.primitives.add(m);
       m.readyEvent.addEventListener(() => { try { m.activeAnimations.addAll({ loop: CB.ModelAnimationLoop.REPEAT }); } catch (e) {} });
@@ -1476,15 +1514,12 @@ else {
     if (!st.prim || !st.S || !st.H) return;
     const S = st.S, ms = CB.JulianDate.toDate(viewer.clock.currentTime).getTime(), f = Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
     const a = Math.floor(f), b = Math.min(S.n - 1, a + 1), u = f - a, L = (arr) => arr[a] + (arr[b] - arr[a]) * u;
-    const k = scene.verticalExaggeration || 1, rel = scene.verticalExaggerationRelativeHeight || 0;
-    const h = L(st.H), hm = k === 1 ? h : rel + (h - rel) / k;   // Cesium überhöht Modelle im Shader: gegenrechnen
-    const p = CB.Cartesian3.fromDegrees(L(S.lon), L(S.lat), hm);
+    const p = CB.Cartesian3.fromDegrees(L(S.lon), L(S.lat), L(st.H));
     CB.Transforms.eastNorthUpToFixedFrame(p, undefined, _enu);
     _hpr.heading = L(S.hdg) - Math.PI / 2 + (st.yaw || 0); _hpr.pitch = L(S.pitch); _hpr.roll = L(S.roll);
     CB.Matrix3.fromHeadingPitchRoll(_hpr, _rot);
     CB.Matrix4.fromRotationTranslation(_rot, CB.Cartesian3.ZERO, _rm);
-    CB.Matrix4.fromScale(new CB.Cartesian3(1, 1, 1 / k), _sc);
-    CB.Matrix4.multiply(_enu, _sc, _enu); CB.Matrix4.multiply(_enu, _rm, _enu);
+    CB.Matrix4.multiply(_enu, _rm, _enu);
     st.prim.modelMatrix = _enu;
   });
 
@@ -1680,6 +1715,15 @@ else {
   $('clear').onclick = () => { $('token').value = ''; $('save').onclick(); };
   $('off').oninput = e => { st.extra = +e.target.value; $('offv').textContent = (st.extra > 0 ? '+' : '') + st.extra + ' m'; };
   $('off').onchange = () => { rebuild(); };
+  $('exag').value = st.k; $('exagv').textContent = st.k.toFixed(1).replace('.', ',') + '×';
+  $('exag').oninput = e => { $('exagv').textContent = (+e.target.value).toFixed(1).replace('.', ',') + '×'; };
+  $('exag').onchange = e => { st.k = +e.target.value; ls('exag', String(st.k)); scene.verticalExaggeration = st.k; setContour(); status(); rebuild(); };
+  $('win').value = String(st.win);
+  $('win').onchange = e => { st.win = +e.target.value; ls('win', String(st.win)); rebuild(); };
+  [['owall', 'wall'], ['oplumb', 'plumb'], ['olabels', 'labels'], ['ocontour', 'contour']].forEach(([id, key]) => {
+    $(id).checked = st[key];
+    $(id).onchange = e => { st[key] = e.target.checked; ls(key, st[key] ? '1' : '0'); if (key === 'contour') setContour(); else rebuild(); };
+  });
   $('aspfile').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadAirspace); e.target.value = ''; };
   $('aspshow').checked = st.showAsp; $('aspE').checked = st.showE;
   $('aspshow').onchange = e => { st.showAsp = e.target.checked; ls('showAsp', st.showAsp ? '1' : '0'); drawAirspace(); };
