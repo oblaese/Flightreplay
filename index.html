@@ -24,7 +24,7 @@ button,select,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="noflight">
 <div id="map"></div>
 
 <style>
@@ -50,8 +50,9 @@ label.ib input{display:none}
 </style>
 <div id="loading">3D-Karte wird geladen …</div>
 <div id="top"><div id="row">
-  <div id="head" class="pnl"><div id="title">Flug-Replay</div><div id="sub">wird vorbereitet …</div><div id="tbadge">Gelände aus</div><select id="legs" hidden aria-label="Flug wählen"></select></div>
+  <div id="head" class="pnl"><div id="title">Flug-Replay</div><div id="sub">Kein Flug geladen</div><div id="tbadge">Gelände aus</div><select id="legs" hidden aria-label="Flug wählen"></select></div>
   <label class="ib pnl" title="KML-Datei laden" aria-label="KML-Datei laden"><input id="file" type="file"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></label>
+  <button id="vid" class="ib pnl" aria-label="Video exportieren" title="Video exportieren"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button>
   <button id="gear" class="ib pnl" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div>
 <div id="hud" class="pnl">
@@ -166,7 +167,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
   <div class="btns"><button id="aspdel">Luftraumdaten löschen</button></div>
   <p>Daten von <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a> (CC BY-NC 4.0). Nur zur Veranschaulichung, nicht zur Flugvorbereitung. Höhen in FL werden vereinfacht wie MSL gezeigt; GND/AGL-Grenzen beziehen sich auf eine mittlere Geländehöhe.</p>
   <div class="btns"><button id="close" class="pri">Fertig</button></div>
-  <p style="font-size:12px">Version 7.2 · Cesium 1.138</p>
+  <p style="font-size:12px">Version 9 · Cesium 1.138</p>
 </div>
 
 <script>
@@ -184,708 +185,68 @@ function showErr(t) { const m = document.getElementById('msg'); if (!m) return; 
 window.addEventListener('error', e => showErr('Fehler: ' + (e.error ? fmtErr(e.error) : (e.message || fmtErr(e))) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')), true);
 window.addEventListener('unhandledrejection', e => showErr('Fehler (async): ' + fmtErr(e.reason)));
 </script>
-<script type="text/plain" id="demo"><?xml version="1.0" encoding="UTF-8"?>
-<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Folder ><Folder ><name >D-HTAG track</name>
-<Placemark ><name >D-HTAG</name>
-<Style ><LineStyle ><color >ff1c1ae3</color>
-<width >4</width>
-</LineStyle>
-<IconStyle ><Icon ><href >http://maps.google.com/mapfiles/kml/shapes/airports.png</href>
-</Icon>
-</IconStyle>
-</Style>
-<gx:Track ><extrude >0</extrude>
-<when >2026-09-21T12:03:27.600Z</when>
-<when >2026-09-21T12:03:27.600Z</when>
-<when >2026-09-21T12:03:36.080Z</when>
-<when >2026-09-21T12:03:38.240Z</when>
-<when >2026-09-21T12:03:38.680Z</when>
-<when >2026-09-21T12:03:54.410Z</when>
-<when >2026-09-21T12:04:09.160Z</when>
-<when >2026-09-21T12:04:12.570Z</when>
-<when >2026-09-21T12:04:15.180Z</when>
-<when >2026-09-21T12:04:24.190Z</when>
-<when >2026-09-21T12:04:41.140Z</when>
-<when >2026-09-21T12:04:43.260Z</when>
-<when >2026-09-21T12:05:09.320Z</when>
-<when >2026-09-21T12:05:25.190Z</when>
-<when >2026-09-21T12:05:28.370Z</when>
-<when >2026-09-21T12:05:32.670Z</when>
-<when >2026-09-21T12:05:36.900Z</when>
-<when >2026-09-21T12:05:43.920Z</when>
-<when >2026-09-21T12:05:44.340Z</when>
-<when >2026-09-21T12:06:38.840Z</when>
-<when >2026-09-21T12:07:04.120Z</when>
-<when >2026-09-21T12:07:14.180Z</when>
-<when >2026-09-21T12:07:19.190Z</when>
-<when >2026-09-21T12:07:24.140Z</when>
-<when >2026-09-21T12:07:34.030Z</when>
-<when >2026-09-21T12:07:39.110Z</when>
-<when >2026-09-21T12:07:42.090Z</when>
-<when >2026-09-21T12:07:42.090Z</when>
-<gx:coord >8.647372 49.962119 0</gx:coord>
-<gx:coord >8.647372 49.962119 0</gx:coord>
-<gx:coord >8.647216 49.961964 0</gx:coord>
-<gx:coord >8.64718 49.961941 0</gx:coord>
-<gx:coord >8.647168 49.961933 0</gx:coord>
-<gx:coord >8.646584 49.961906 0</gx:coord>
-<gx:coord >8.645951 49.961872 0</gx:coord>
-<gx:coord >8.645795 49.961863 0</gx:coord>
-<gx:coord >8.645665 49.961863 0</gx:coord>
-<gx:coord >8.64521 49.961838 0</gx:coord>
-<gx:coord >8.644813 49.961815 0</gx:coord>
-<gx:coord >8.644795 49.961815 0</gx:coord>
-<gx:coord >8.644106 49.961782 0</gx:coord>
-<gx:coord >8.643512 49.961758 0</gx:coord>
-<gx:coord >8.643494 49.961746 0</gx:coord>
-<gx:coord >8.643494 49.9617 0</gx:coord>
-<gx:coord >8.643457 49.961619 0</gx:coord>
-<gx:coord >8.643401 49.961433 0</gx:coord>
-<gx:coord >8.643382 49.961421 0</gx:coord>
-<gx:coord >8.643349 49.961357 0</gx:coord>
-<gx:coord >8.643345 49.961351 0</gx:coord>
-<gx:coord >8.643349 49.961346 0</gx:coord>
-<gx:coord >8.643349 49.961346 0</gx:coord>
-<gx:coord >8.643345 49.96134 0</gx:coord>
-<gx:coord >8.643327 49.96134 0</gx:coord>
-<gx:coord >8.64329 49.96134 0</gx:coord>
-<gx:coord >8.64315 49.961323 0</gx:coord>
-<gx:coord >8.64315 49.961323 0</gx:coord>
-</gx:Track>
-</Placemark>
-<Placemark ><name >D-HTAG</name>
-<Style ><LineStyle ><color >ff1c1ae3</color>
-<width >4</width>
-</LineStyle>
-<IconStyle ><Icon ><href >http://maps.google.com/mapfiles/kml/shapes/airports.png</href>
-</Icon>
-</IconStyle>
-</Style>
-<gx:Track ><altitudeMode >absolute</altitudeMode>
-<extrude >1</extrude>
-<when >2026-09-21T12:07:54.310Z</when>
-<when >2026-09-21T12:08:01.360Z</when>
-<when >2026-09-21T12:08:07.590Z</when>
-<when >2026-09-21T12:08:12.310Z</when>
-<when >2026-09-21T12:08:16.600Z</when>
-<when >2026-09-21T12:08:25.010Z</when>
-<when >2026-09-21T12:08:32.330Z</when>
-<when >2026-09-21T12:08:39.410Z</when>
-<when >2026-09-21T12:08:46.540Z</when>
-<when >2026-09-21T12:08:53.930Z</when>
-<when >2026-09-21T12:08:59.620Z</when>
-<when >2026-09-21T12:09:05.590Z</when>
-<when >2026-09-21T12:09:09.330Z</when>
-<when >2026-09-21T12:09:14.550Z</when>
-<when >2026-09-21T12:09:18.030Z</when>
-<when >2026-09-21T12:09:20.990Z</when>
-<when >2026-09-21T12:09:23.000Z</when>
-<when >2026-09-21T12:09:24.590Z</when>
-<when >2026-09-21T12:09:26.100Z</when>
-<when >2026-09-21T12:09:28.150Z</when>
-<when >2026-09-21T12:09:29.630Z</when>
-<when >2026-09-21T12:09:31.760Z</when>
-<when >2026-09-21T12:09:33.680Z</when>
-<when >2026-09-21T12:09:37.610Z</when>
-<when >2026-09-21T12:09:39.740Z</when>
-<when >2026-09-21T12:09:42.170Z</when>
-<when >2026-09-21T12:09:43.910Z</when>
-<when >2026-09-21T12:09:44.840Z</when>
-<when >2026-09-21T12:09:46.460Z</when>
-<when >2026-09-21T12:09:48.070Z</when>
-<when >2026-09-21T12:09:48.630Z</when>
-<when >2026-09-21T12:09:49.170Z</when>
-<when >2026-09-21T12:09:50.130Z</when>
-<when >2026-09-21T12:09:51.660Z</when>
-<when >2026-09-21T12:09:54.660Z</when>
-<when >2026-09-21T12:10:01.680Z</when>
-<when >2026-09-21T12:10:04.240Z</when>
-<when >2026-09-21T12:10:09.090Z</when>
-<when >2026-09-21T12:10:11.450Z</when>
-<when >2026-09-21T12:10:15.010Z</when>
-<when >2026-09-21T12:10:25.260Z</when>
-<when >2026-09-21T12:10:30.410Z</when>
-<when >2026-09-21T12:10:37.910Z</when>
-<when >2026-09-21T12:10:42.040Z</when>
-<when >2026-09-21T12:10:45.330Z</when>
-<when >2026-09-21T12:10:56.420Z</when>
-<when >2026-09-21T12:11:00.490Z</when>
-<when >2026-09-21T12:11:10.400Z</when>
-<when >2026-09-21T12:11:17.340Z</when>
-<when >2026-09-21T12:11:24.670Z</when>
-<when >2026-09-21T12:11:28.430Z</when>
-<when >2026-09-21T12:11:30.260Z</when>
-<when >2026-09-21T12:11:33.560Z</when>
-<when >2026-09-21T12:11:44.690Z</when>
-<when >2026-09-21T12:11:47.190Z</when>
-<when >2026-09-21T12:11:49.780Z</when>
-<when >2026-09-21T12:11:52.620Z</when>
-<when >2026-09-21T12:11:55.380Z</when>
-<when >2026-09-21T12:11:58.910Z</when>
-<when >2026-09-21T12:12:04.580Z</when>
-<when >2026-09-21T12:12:12.030Z</when>
-<when >2026-09-21T12:12:14.090Z</when>
-<when >2026-09-21T12:12:18.240Z</when>
-<when >2026-09-21T12:12:19.430Z</when>
-<when >2026-09-21T12:12:30.250Z</when>
-<when >2026-09-21T12:12:36.100Z</when>
-<when >2026-09-21T12:12:36.570Z</when>
-<when >2026-09-21T12:12:38.110Z</when>
-<when >2026-09-21T12:12:40.560Z</when>
-<when >2026-09-21T12:12:43.190Z</when>
-<when >2026-09-21T12:12:49.340Z</when>
-<when >2026-09-21T12:12:51.750Z</when>
-<when >2026-09-21T12:12:58.700Z</when>
-<when >2026-09-21T12:12:59.200Z</when>
-<when >2026-09-21T12:12:59.670Z</when>
-<when >2026-09-21T12:13:01.370Z</when>
-<when >2026-09-21T12:13:06.120Z</when>
-<when >2026-09-21T12:13:14.880Z</when>
-<when >2026-09-21T12:13:22.790Z</when>
-<when >2026-09-21T12:13:27.170Z</when>
-<when >2026-09-21T12:13:28.210Z</when>
-<when >2026-09-21T12:13:28.710Z</when>
-<when >2026-09-21T12:13:31.490Z</when>
-<when >2026-09-21T12:13:32.550Z</when>
-<when >2026-09-21T12:13:43.920Z</when>
-<when >2026-09-21T12:13:56.510Z</when>
-<when >2026-09-21T12:14:11.940Z</when>
-<when >2026-09-21T12:14:19.070Z</when>
-<when >2026-09-21T12:14:26.820Z</when>
-<when >2026-09-21T12:14:27.940Z</when>
-<when >2026-09-21T12:14:29.930Z</when>
-<when >2026-09-21T12:14:31.970Z</when>
-<when >2026-09-21T12:14:40.340Z</when>
-<when >2026-09-21T12:14:43.720Z</when>
-<when >2026-09-21T12:14:49.820Z</when>
-<when >2026-09-21T12:14:55.540Z</when>
-<when >2026-09-21T12:14:56.700Z</when>
-<when >2026-09-21T12:15:10.120Z</when>
-<when >2026-09-21T12:15:11.590Z</when>
-<when >2026-09-21T12:15:21.180Z</when>
-<when >2026-09-21T12:15:24.320Z</when>
-<when >2026-09-21T12:15:25.690Z</when>
-<when >2026-09-21T12:15:27.640Z</when>
-<when >2026-09-21T12:15:29.200Z</when>
-<when >2026-09-21T12:15:30.600Z</when>
-<when >2026-09-21T12:15:32.600Z</when>
-<when >2026-09-21T12:15:35.200Z</when>
-<when >2026-09-21T12:15:37.910Z</when>
-<when >2026-09-21T12:15:43.340Z</when>
-<when >2026-09-21T12:15:45.920Z</when>
-<when >2026-09-21T12:15:55.710Z</when>
-<when >2026-09-21T12:15:58.190Z</when>
-<when >2026-09-21T12:16:01.880Z</when>
-<when >2026-09-21T12:16:02.830Z</when>
-<when >2026-09-21T12:16:16.750Z</when>
-<when >2026-09-21T12:16:18.330Z</when>
-<when >2026-09-21T12:16:19.490Z</when>
-<when >2026-09-21T12:16:20.030Z</when>
-<when >2026-09-21T12:16:21.530Z</when>
-<when >2026-09-21T12:16:22.030Z</when>
-<when >2026-09-21T12:16:24.250Z</when>
-<when >2026-09-21T12:16:24.840Z</when>
-<when >2026-09-21T12:16:26.280Z</when>
-<when >2026-09-21T12:16:26.780Z</when>
-<when >2026-09-21T12:16:33.410Z</when>
-<when >2026-09-21T12:16:46.730Z</when>
-<when >2026-09-21T12:16:57.150Z</when>
-<when >2026-09-21T12:17:09.180Z</when>
-<when >2026-09-21T12:17:12.140Z</when>
-<when >2026-09-21T12:17:18.620Z</when>
-<when >2026-09-21T12:17:25.940Z</when>
-<when >2026-09-21T12:17:45.510Z</when>
-<when >2026-09-21T12:17:48.510Z</when>
-<when >2026-09-21T12:17:49.500Z</when>
-<when >2026-09-21T12:17:51.070Z</when>
-<when >2026-09-21T12:17:52.190Z</when>
-<when >2026-09-21T12:17:57.570Z</when>
-<when >2026-09-21T12:18:00.370Z</when>
-<when >2026-09-21T12:18:09.330Z</when>
-<when >2026-09-21T12:18:12.520Z</when>
-<when >2026-09-21T12:18:15.760Z</when>
-<when >2026-09-21T12:18:16.390Z</when>
-<when >2026-09-21T12:18:22.790Z</when>
-<when >2026-09-21T12:18:30.180Z</when>
-<when >2026-09-21T12:18:40.780Z</when>
-<when >2026-09-21T12:18:48.180Z</when>
-<when >2026-09-21T12:18:51.200Z</when>
-<when >2026-09-21T12:18:54.420Z</when>
-<when >2026-09-21T12:19:00.370Z</when>
-<when >2026-09-21T12:19:13.350Z</when>
-<when >2026-09-21T12:19:24.850Z</when>
-<when >2026-09-21T12:19:42.310Z</when>
-<when >2026-09-21T12:19:52.080Z</when>
-<when >2026-09-21T12:19:57.930Z</when>
-<when >2026-09-21T12:20:00.460Z</when>
-<when >2026-09-21T12:20:02.860Z</when>
-<when >2026-09-21T12:20:05.250Z</when>
-<when >2026-09-21T12:20:07.620Z</when>
-<when >2026-09-21T12:20:09.710Z</when>
-<when >2026-09-21T12:20:12.910Z</when>
-<when >2026-09-21T12:20:22.760Z</when>
-<when >2026-09-21T12:20:35.570Z</when>
-<when >2026-09-21T12:20:42.600Z</when>
-<when >2026-09-21T12:20:43.170Z</when>
-<when >2026-09-21T12:20:47.070Z</when>
-<when >2026-09-21T12:21:02.540Z</when>
-<when >2026-09-21T12:21:06.570Z</when>
-<when >2026-09-21T12:21:11.580Z</when>
-<when >2026-09-21T12:21:18.470Z</when>
-<when >2026-09-21T12:21:27.840Z</when>
-<when >2026-09-21T12:21:37.340Z</when>
-<when >2026-09-21T12:21:42.470Z</when>
-<when >2026-09-21T12:21:52.670Z</when>
-<when >2026-09-21T12:21:54.800Z</when>
-<when >2026-09-21T12:21:56.790Z</when>
-<when >2026-09-21T12:21:58.430Z</when>
-<when >2026-09-21T12:22:00.190Z</when>
-<when >2026-09-21T12:22:01.480Z</when>
-<when >2026-09-21T12:22:02.820Z</when>
-<when >2026-09-21T12:22:04.880Z</when>
-<when >2026-09-21T12:22:07.320Z</when>
-<when >2026-09-21T12:22:10.900Z</when>
-<when >2026-09-21T12:22:19.010Z</when>
-<when >2026-09-21T12:22:19.560Z</when>
-<when >2026-09-21T12:22:27.860Z</when>
-<when >2026-09-21T12:22:29.860Z</when>
-<when >2026-09-21T12:22:30.820Z</when>
-<when >2026-09-21T12:22:34.290Z</when>
-<when >2026-09-21T12:22:36.380Z</when>
-<when >2026-09-21T12:22:38.450Z</when>
-<when >2026-09-21T12:22:40.180Z</when>
-<when >2026-09-21T12:22:41.900Z</when>
-<when >2026-09-21T12:22:43.560Z</when>
-<when >2026-09-21T12:22:45.990Z</when>
-<when >2026-09-21T12:22:48.410Z</when>
-<when >2026-09-21T12:22:49.920Z</when>
-<when >2026-09-21T12:22:52.050Z</when>
-<when >2026-09-21T12:22:53.980Z</when>
-<when >2026-09-21T12:22:55.320Z</when>
-<when >2026-09-21T12:23:01.950Z</when>
-<when >2026-09-21T12:23:12.170Z</when>
-<when >2026-09-21T12:23:24.700Z</when>
-<when >2026-09-21T12:23:31.450Z</when>
-<when >2026-09-21T12:23:33.290Z</when>
-<when >2026-09-21T12:23:34.930Z</when>
-<when >2026-09-21T12:23:36.280Z</when>
-<when >2026-09-21T12:23:37.600Z</when>
-<when >2026-09-21T12:23:39.200Z</when>
-<when >2026-09-21T12:23:40.710Z</when>
-<when >2026-09-21T12:23:42.750Z</when>
-<when >2026-09-21T12:23:45.310Z</when>
-<when >2026-09-21T12:23:47.640Z</when>
-<when >2026-09-21T12:23:50.780Z</when>
-<when >2026-09-21T12:24:03.010Z</when>
-<when >2026-09-21T12:24:05.190Z</when>
-<when >2026-09-21T12:24:05.580Z</when>
-<when >2026-09-21T12:24:15.530Z</when>
-<when >2026-09-21T12:24:19.910Z</when>
-<when >2026-09-21T12:24:24.620Z</when>
-<when >2026-09-21T12:24:25.170Z</when>
-<when >2026-09-21T12:24:27.210Z</when>
-<when >2026-09-21T12:24:28.710Z</when>
-<when >2026-09-21T12:24:30.250Z</when>
-<when >2026-09-21T12:24:31.140Z</when>
-<when >2026-09-21T12:24:32.180Z</when>
-<when >2026-09-21T12:24:33.690Z</when>
-<when >2026-09-21T12:24:34.200Z</when>
-<when >2026-09-21T12:24:36.110Z</when>
-<when >2026-09-21T12:24:38.460Z</when>
-<when >2026-09-21T12:24:43.200Z</when>
-<when >2026-09-21T12:24:49.250Z</when>
-<when >2026-09-21T12:24:57.220Z</when>
-<when >2026-09-21T12:25:03.020Z</when>
-<when >2026-09-21T12:25:08.970Z</when>
-<when >2026-09-21T12:25:16.070Z</when>
-<when >2026-09-21T12:25:25.740Z</when>
-<when >2026-09-21T12:25:27.670Z</when>
-<when >2026-09-21T12:25:30.860Z</when>
-<when >2026-09-21T12:25:36.810Z</when>
-<when >2026-09-21T12:25:39.980Z</when>
-<when >2026-09-21T12:25:41.900Z</when>
-<when >2026-09-21T12:25:43.980Z</when>
-<when >2026-09-21T12:25:48.180Z</when>
-<when >2026-09-21T12:25:49.770Z</when>
-<when >2026-09-21T12:25:53.620Z</when>
-<when >2026-09-21T12:25:59.760Z</when>
-<when >2026-09-21T12:25:59.760Z</when>
-<gx:coord >8.640821 49.961212 127</gx:coord>
-<gx:coord >8.638594 49.961165 143</gx:coord>
-<gx:coord >8.636555 49.961197 173</gx:coord>
-<gx:coord >8.635105 49.961212 188</gx:coord>
-<gx:coord >8.633769 49.961351 203</gx:coord>
-<gx:coord >8.63132 49.961538 226</gx:coord>
-<gx:coord >8.629183 49.961746 257</gx:coord>
-<gx:coord >8.627231 49.961975 287</gx:coord>
-<gx:coord >8.62499 49.962296 310</gx:coord>
-<gx:coord >8.622533 49.962662 341</gx:coord>
-<gx:coord >8.620556 49.963074 348</gx:coord>
-<gx:coord >8.618413 49.963577 371</gx:coord>
-<gx:coord >8.61704 49.963898 386</gx:coord>
-<gx:coord >8.61516 49.964401 393</gx:coord>
-<gx:coord >8.613801 49.96475 393</gx:coord>
-<gx:coord >8.612558 49.965134 391</gx:coord>
-<gx:coord >8.611722 49.965494 392</gx:coord>
-<gx:coord >8.611185 49.965775 400</gx:coord>
-<gx:coord >8.610752 49.966187 392</gx:coord>
-<gx:coord >8.610246 49.966736 400</gx:coord>
-<gx:coord >8.610015 49.96717 399</gx:coord>
-<gx:coord >8.60974 49.967834 399</gx:coord>
-<gx:coord >8.609718 49.96852 392</gx:coord>
-<gx:coord >8.609644 49.96987 393</gx:coord>
-<gx:coord >8.60974 49.970581 401</gx:coord>
-<gx:coord >8.609884 49.971405 401</gx:coord>
-<gx:coord >8.610238 49.971965 401</gx:coord>
-<gx:coord >8.61046 49.972245 408</gx:coord>
-<gx:coord >8.611054 49.97271 416</gx:coord>
-<gx:coord >8.611722 49.973082 422</gx:coord>
-<gx:coord >8.611945 49.973222 422</gx:coord>
-<gx:coord >8.612197 49.973282 415</gx:coord>
-<gx:coord >8.612775 49.973465 415</gx:coord>
-<gx:coord >8.613578 49.973641 416</gx:coord>
-<gx:coord >8.615434 49.97392 416</gx:coord>
-<gx:coord >8.619739 49.974479 417</gx:coord>
-<gx:coord >8.621447 49.974665 417</gx:coord>
-<gx:coord >8.624629 49.975021 409</gx:coord>
-<gx:coord >8.626049 49.975224 417</gx:coord>
-<gx:coord >8.628243 49.975479 409</gx:coord>
-<gx:coord >8.63466 49.976341 417</gx:coord>
-<gx:coord >8.637926 49.97676 409</gx:coord>
-<gx:coord >8.642482 49.97731 409</gx:coord>
-<gx:coord >8.644978 49.977551 402</gx:coord>
-<gx:coord >8.646891 49.977585 402</gx:coord>
-<gx:coord >8.653324 49.977448 402</gx:coord>
-<gx:coord >8.655781 49.977585 402</gx:coord>
-<gx:coord >8.661708 49.977859 409</gx:coord>
-<gx:coord >8.665972 49.977951 409</gx:coord>
-<gx:coord >8.670514 49.977877 415</gx:coord>
-<gx:coord >8.67289 49.977738 411</gx:coord>
-<gx:coord >8.674067 49.977631 403</gx:coord>
-<gx:coord >8.676156 49.977272 402</gx:coord>
-<gx:coord >8.682911 49.975969 416</gx:coord>
-<gx:coord >8.684476 49.9758 416</gx:coord>
-<gx:coord >8.686177 49.975736 422</gx:coord>
-<gx:coord >8.687959 49.975782 423</gx:coord>
-<gx:coord >8.68974 49.975969 431</gx:coord>
-<gx:coord >8.691848 49.976303 431</gx:coord>
-<gx:coord >8.695233 49.977039 425</gx:coord>
-<gx:coord >8.699613 49.978064 432</gx:coord>
-<gx:coord >8.70081 49.978363 432</gx:coord>
-<gx:coord >8.703399 49.978995 427</gx:coord>
-<gx:coord >8.704141 49.979181 434</gx:coord>
-<gx:coord >8.711219 49.980927 416</gx:coord>
-<gx:coord >8.714833 49.981842 415</gx:coord>
-<gx:coord >8.715122 49.981934 415</gx:coord>
-<gx:coord >8.716134 49.982208 414</gx:coord>
-<gx:coord >8.717651 49.98262 412</gx:coord>
-<gx:coord >8.719359 49.983045 403</gx:coord>
-<gx:coord >8.72307 49.984115 395</gx:coord>
-<gx:coord >8.72459 49.984589 402</gx:coord>
-<gx:coord >8.72871 49.985962 408</gx:coord>
-<gx:coord >8.728927 49.986053 408</gx:coord>
-<gx:coord >8.729157 49.986164 408</gx:coord>
-<gx:coord >8.730156 49.986511 409</gx:coord>
-<gx:coord >8.732902 49.987473 409</gx:coord>
-<gx:coord >8.737842 49.989096 409</gx:coord>
-<gx:coord >8.742371 49.990402 401</gx:coord>
-<gx:coord >8.744973 49.991043 399</gx:coord>
-<gx:coord >8.745563 49.991238 391</gx:coord>
-<gx:coord >8.745785 49.991284 392</gx:coord>
-<gx:coord >8.747418 49.991657 393</gx:coord>
-<gx:coord >8.748081 49.991776 400</gx:coord>
-<gx:coord >8.754396 49.993286 409</gx:coord>
-<gx:coord >8.761163 49.994934 432</gx:coord>
-<gx:coord >8.769692 49.996857 432</gx:coord>
-<gx:coord >8.773771 49.997802 432</gx:coord>
-<gx:coord >8.778447 49.998872 430</gx:coord>
-<gx:coord >8.779088 49.999008 437</gx:coord>
-<gx:coord >8.780317 49.999329 427</gx:coord>
-<gx:coord >8.781618 49.999603 419</gx:coord>
-<gx:coord >8.78675 50.000885 424</gx:coord>
-<gx:coord >8.788773 50.001434 417</gx:coord>
-<gx:coord >8.792403 50.002457 402</gx:coord>
-<gx:coord >8.79564 50.003494 402</gx:coord>
-<gx:coord >8.796189 50.003714 402</gx:coord>
-<gx:coord >8.803735 50.006195 402</gx:coord>
-<gx:coord >8.804577 50.00646 394</gx:coord>
-<gx:coord >8.809806 50.008118 402</gx:coord>
-<gx:coord >8.811613 50.008621 409</gx:coord>
-<gx:coord >8.812371 50.008741 402</gx:coord>
-<gx:coord >8.813633 50.008881 409</gx:coord>
-<gx:coord >8.814598 50.008928 409</gx:coord>
-<gx:coord >8.815489 50.008881 417</gx:coord>
-<gx:coord >8.816673 50.008759 417</gx:coord>
-<gx:coord >8.818384 50.008416 417</gx:coord>
-<gx:coord >8.819998 50.007935 424</gx:coord>
-<gx:coord >8.823106 50.006882 432</gx:coord>
-<gx:coord >8.824551 50.006332 424</gx:coord>
-<gx:coord >8.830044 50.004364 424</gx:coord>
-<gx:coord >8.831345 50.003906 432</gx:coord>
-<gx:coord >8.833527 50.003155 422</gx:coord>
-<gx:coord >8.834121 50.002969 423</gx:coord>
-<gx:coord >8.84197 50.000153 425</gx:coord>
-<gx:coord >8.842838 49.999832 417</gx:coord>
-<gx:coord >8.843475 49.999617 418</gx:coord>
-<gx:coord >8.843846 49.999478 417</gx:coord>
-<gx:coord >8.844717 49.999191 410</gx:coord>
-<gx:coord >8.844959 49.999105 410</gx:coord>
-<gx:coord >8.846221 49.998686 409</gx:coord>
-<gx:coord >8.846592 49.998547 409</gx:coord>
-<gx:coord >8.847335 49.998267 409</gx:coord>
-<gx:coord >8.847608 49.998184 402</gx:coord>
-<gx:coord >8.851222 49.996857 402</gx:coord>
-<gx:coord >8.858161 49.994476 409</gx:coord>
-<gx:coord >8.86322 49.992737 402</gx:coord>
-<gx:coord >8.869075 49.990906 378</gx:coord>
-<gx:coord >8.870421 49.990446 378</gx:coord>
-<gx:coord >8.873464 49.989515 387</gx:coord>
-<gx:coord >8.87717 49.98848 394</gx:coord>
-<gx:coord >8.887494 49.985698 401</gx:coord>
-<gx:coord >8.889053 49.985279 408</gx:coord>
-<gx:coord >8.889573 49.985139 415</gx:coord>
-<gx:coord >8.890389 49.984907 408</gx:coord>
-<gx:coord >8.890975 49.984726 408</gx:coord>
-<gx:coord >8.893939 49.983994 409</gx:coord>
-<gx:coord >8.895601 49.983719 409</gx:coord>
-<gx:coord >8.90095 49.982986 417</gx:coord>
-<gx:coord >8.902829 49.98262 424</gx:coord>
-<gx:coord >8.904708 49.982162 423</gx:coord>
-<gx:coord >8.905013 49.982067 415</gx:coord>
-<gx:coord >8.908683 49.980927 424</gx:coord>
-<gx:coord >8.912803 49.979553 425</gx:coord>
-<gx:coord >8.918586 49.977539 424</gx:coord>
-<gx:coord >8.922778 49.976349 432</gx:coord>
-<gx:coord >8.924387 49.975876 447</gx:coord>
-<gx:coord >8.92602 49.975364 463</gx:coord>
-<gx:coord >8.929066 49.97438 478</gx:coord>
-<gx:coord >8.93586 49.972137 493</gx:coord>
-<gx:coord >8.942203 49.97001 493</gx:coord>
-<gx:coord >8.952195 49.966553 485</gx:coord>
-<gx:coord >8.95794 49.96447 470</gx:coord>
-<gx:coord >8.961591 49.963211 455</gx:coord>
-<gx:coord >8.963211 49.962748 447</gx:coord>
-<gx:coord >8.964844 49.962422 447</gx:coord>
-<gx:coord >8.966551 49.962282 440</gx:coord>
-<gx:coord >8.968184 49.962236 440</gx:coord>
-<gx:coord >8.969595 49.962329 432</gx:coord>
-<gx:coord >8.971927 49.962616 432</gx:coord>
-<gx:coord >8.978577 49.963586 417</gx:coord>
-<gx:coord >8.986961 49.964767 401</gx:coord>
-<gx:coord >8.991864 49.965448 392</gx:coord>
-<gx:coord >8.992165 49.9655 392</gx:coord>
-<gx:coord >8.994759 49.965867 388</gx:coord>
-<gx:coord >9.005247 49.967285 379</gx:coord>
-<gx:coord >9.007922 49.967606 373</gx:coord>
-<gx:coord >9.011174 49.968063 385</gx:coord>
-<gx:coord >9.015618 49.968707 386</gx:coord>
-<gx:coord >9.021334 49.969544 409</gx:coord>
-<gx:coord >9.027148 49.970306 408</gx:coord>
-<gx:coord >9.030316 49.970662 403</gx:coord>
-<gx:coord >9.036775 49.97136 402</gx:coord>
-<gx:coord >9.038062 49.971405 402</gx:coord>
-<gx:coord >9.039291 49.971359 402</gx:coord>
-<gx:coord >9.04023 49.971176 409</gx:coord>
-<gx:coord >9.041154 49.970895 409</gx:coord>
-<gx:coord >9.041748 49.970581 409</gx:coord>
-<gx:coord >9.042416 49.970196 409</gx:coord>
-<gx:coord >9.043158 49.969591 417</gx:coord>
-<gx:coord >9.043916 49.968796 409</gx:coord>
-<gx:coord >9.044784 49.967651 417</gx:coord>
-<gx:coord >9.046952 49.964813 409</gx:coord>
-<gx:coord >9.047169 49.964584 409</gx:coord>
-<gx:coord >9.049468 49.961538 409</gx:coord>
-<gx:coord >9.05006 49.960831 407</gx:coord>
-<gx:coord >9.050433 49.96042 400</gx:coord>
-<gx:coord >9.051547 49.959256 400</gx:coord>
-<gx:coord >9.052445 49.958588 393</gx:coord>
-<gx:coord >9.053477 49.958 392</gx:coord>
-<gx:coord >9.054252 49.957672 384</gx:coord>
-<gx:coord >9.055481 49.957306 384</gx:coord>
-<gx:coord >9.056372 49.957162 377</gx:coord>
-<gx:coord >9.058011 49.957031 367</gx:coord>
-<gx:coord >9.059638 49.957022 368</gx:coord>
-<gx:coord >9.060529 49.957068 353</gx:coord>
-<gx:coord >9.061939 49.957162 362</gx:coord>
-<gx:coord >9.06307 49.95726 364</gx:coord>
-<gx:coord >9.063721 49.957301 371</gx:coord>
-<gx:coord >9.067479 49.957672 386</gx:coord>
-<gx:coord >9.072972 49.95813 394</gx:coord>
-<gx:coord >9.079755 49.958605 379</gx:coord>
-<gx:coord >9.083615 49.958884 380</gx:coord>
-<gx:coord >9.084654 49.958884 373</gx:coord>
-<gx:coord >9.085545 49.958744 373</gx:coord>
-<gx:coord >9.086287 49.958558 374</gx:coord>
-<gx:coord >9.086922 49.958267 382</gx:coord>
-<gx:coord >9.087573 49.957901 382</gx:coord>
-<gx:coord >9.087995 49.957441 384</gx:coord>
-<gx:coord >9.088512 49.956848 377</gx:coord>
-<gx:coord >9.089018 49.956024 370</gx:coord>
-<gx:coord >9.089256 49.955346 370</gx:coord>
-<gx:coord >9.089452 49.954468 371</gx:coord>
-<gx:coord >9.090247 49.951126 356</gx:coord>
-<gx:coord >9.090391 49.950531 356</gx:coord>
-<gx:coord >9.090464 49.950394 363</gx:coord>
-<gx:coord >9.091112 49.947572 356</gx:coord>
-<gx:coord >9.091261 49.946222 355</gx:coord>
-<gx:coord >9.091335 49.944732 344</gx:coord>
-<gx:coord >9.091259 49.94458 345</gx:coord>
-<gx:coord >9.091114 49.943985 336</gx:coord>
-<gx:coord >9.090825 49.943527 337</gx:coord>
-<gx:coord >9.090518 49.943196 337</gx:coord>
-<gx:coord >9.090247 49.942978 337</gx:coord>
-<gx:coord >9.089958 49.942795 337</gx:coord>
-<gx:coord >9.089405 49.942591 329</gx:coord>
-<gx:coord >9.089163 49.94252 322</gx:coord>
-<gx:coord >9.08844 49.942358 323</gx:coord>
-<gx:coord >9.087401 49.942218 316</gx:coord>
-<gx:coord >9.085545 49.942032 302</gx:coord>
-<gx:coord >9.082947 49.941706 272</gx:coord>
-<gx:coord >9.079767 49.941284 242</gx:coord>
-<gx:coord >9.077528 49.940915 226</gx:coord>
-<gx:coord >9.075068 49.940552 211</gx:coord>
-<gx:coord >9.07225 49.940231 181</gx:coord>
-<gx:coord >9.068768 49.939705 158</gx:coord>
-<gx:coord >9.06813 49.939636 150</gx:coord>
-<gx:coord >9.067118 49.939499 143</gx:coord>
-<gx:coord >9.065383 49.93927 135</gx:coord>
-<gx:coord >9.064686 49.939146 135</gx:coord>
-<gx:coord >9.064227 49.939087 135</gx:coord>
-<gx:coord >9.063869 49.939053 135</gx:coord>
-<gx:coord >9.063275 49.93896 135</gx:coord>
-<gx:coord >9.063053 49.93896 135</gx:coord>
-<gx:coord >9.062637 49.938858 135</gx:coord>
-<gx:coord >9.061986 49.938812 135</gx:coord>
-<gx:coord >9.061986 49.938812 135</gx:coord>
-</gx:Track>
-</Placemark>
-<Placemark ><name >D-HTAG</name>
-<Style ><LineStyle ><color >ff1c1ae3</color>
-<width >4</width>
-</LineStyle>
-<IconStyle ><Icon ><href >http://maps.google.com/mapfiles/kml/shapes/airports.png</href>
-</Icon>
-</IconStyle>
-</Style>
-<gx:Track ><extrude >0</extrude>
-<when >2026-09-21T12:26:01.020Z</when>
-<when >2026-09-21T12:26:01.950Z</when>
-<when >2026-09-21T12:26:03.640Z</when>
-<when >2026-09-21T12:26:08.000Z</when>
-<when >2026-09-21T12:26:11.180Z</when>
-<when >2026-09-21T12:26:13.460Z</when>
-<when >2026-09-21T12:26:15.050Z</when>
-<when >2026-09-21T12:26:16.370Z</when>
-<when >2026-09-21T12:26:19.560Z</when>
-<when >2026-09-21T12:26:22.570Z</when>
-<when >2026-09-21T12:26:29.350Z</when>
-<when >2026-09-21T12:26:35.790Z</when>
-<when >2026-09-21T12:26:37.490Z</when>
-<when >2026-09-21T12:26:39.020Z</when>
-<when >2026-09-21T12:26:40.180Z</when>
-<when >2026-09-21T12:26:42.030Z</when>
-<when >2026-09-21T12:26:45.960Z</when>
-<when >2026-09-21T12:26:52.620Z</when>
-<when >2026-09-21T12:27:00.640Z</when>
-<when >2026-09-21T12:27:07.540Z</when>
-<when >2026-09-21T12:27:14.970Z</when>
-<when >2026-09-21T12:27:21.950Z</when>
-<when >2026-09-21T12:27:31.670Z</when>
-<when >2026-09-21T12:27:37.860Z</when>
-<when >2026-09-21T12:27:40.560Z</when>
-<when >2026-09-21T12:27:42.000Z</when>
-<when >2026-09-21T12:27:43.100Z</when>
-<when >2026-09-21T12:27:44.140Z</when>
-<when >2026-09-21T12:27:45.670Z</when>
-<when >2026-09-21T12:27:47.670Z</when>
-<when >2026-09-21T12:27:53.230Z</when>
-<when >2026-09-21T12:27:54.110Z</when>
-<when >2026-09-21T12:27:55.190Z</when>
-<when >2026-09-21T12:27:56.130Z</when>
-<when >2026-09-21T12:27:58.140Z</when>
-<when >2026-09-21T12:28:00.170Z</when>
-<when >2026-09-21T12:28:02.040Z</when>
-<when >2026-09-21T12:28:04.440Z</when>
-<when >2026-09-21T12:28:07.440Z</when>
-<when >2026-09-21T12:28:12.570Z</when>
-<when >2026-09-21T12:28:19.350Z</when>
-<when >2026-09-21T12:29:11.610Z</when>
-<when >2026-09-21T12:29:16.520Z</when>
-<when >2026-09-21T12:29:21.670Z</when>
-<when >2026-09-21T12:29:27.230Z</when>
-<when >2026-09-21T12:30:47.190Z</when>
-<when >2026-09-21T12:31:02.170Z</when>
-<when >2026-09-21T12:39:32.720Z</when>
-<when >2026-09-21T12:39:45.070Z</when>
-<when >2026-09-21T12:39:58.570Z</when>
-<when >2026-09-21T12:41:32.790Z</when>
-<when >2026-09-21T12:41:38.130Z</when>
-<when >2026-09-21T12:41:39.890Z</when>
-<when >2026-09-21T12:42:57.030Z</when>
-<when >2026-09-21T12:44:12.260Z</when>
-<when >2026-09-21T12:44:12.260Z</when>
-<gx:coord >9.061902 49.938785 0</gx:coord>
-<gx:coord >9.061809 49.938773 0</gx:coord>
-<gx:coord >9.061643 49.938755 0</gx:coord>
-<gx:coord >9.061271 49.938704 0</gx:coord>
-<gx:coord >9.06103 49.93868 0</gx:coord>
-<gx:coord >9.060902 49.938686 0</gx:coord>
-<gx:coord >9.060811 49.938686 0</gx:coord>
-<gx:coord >9.060757 49.938709 0</gx:coord>
-<gx:coord >9.060659 49.93875 0</gx:coord>
-<gx:coord >9.060529 49.938808 0</gx:coord>
-<gx:coord >9.060287 49.938925 0</gx:coord>
-<gx:coord >9.060071 49.939018 0</gx:coord>
-<gx:coord >9.060016 49.93903 0</gx:coord>
-<gx:coord >9.05998 49.93903 0</gx:coord>
-<gx:coord >9.059953 49.939029 0</gx:coord>
-<gx:coord >9.059879 49.939018 0</gx:coord>
-<gx:coord >9.059731 49.938995 0</gx:coord>
-<gx:coord >9.05942 49.93895 0</gx:coord>
-<gx:coord >9.05895 49.938892 0</gx:coord>
-<gx:coord >9.058553 49.938835 0</gx:coord>
-<gx:coord >9.058079 49.938773 0</gx:coord>
-<gx:coord >9.057667 49.938709 0</gx:coord>
-<gx:coord >9.057161 49.938652 0</gx:coord>
-<gx:coord >9.056872 49.938618 0</gx:coord>
-<gx:coord >9.056761 49.938599 0</gx:coord>
-<gx:coord >9.05671 49.938606 0</gx:coord>
-<gx:coord >9.056674 49.938606 0</gx:coord>
-<gx:coord >9.05665 49.938622 0</gx:coord>
-<gx:coord >9.056601 49.938641 0</gx:coord>
-<gx:coord >9.056547 49.938675 0</gx:coord>
-<gx:coord >9.056403 49.938755 0</gx:coord>
-<gx:coord >9.056372 49.938762 0</gx:coord>
-<gx:coord >9.056335 49.938762 0</gx:coord>
-<gx:coord >9.056316 49.938762 0</gx:coord>
-<gx:coord >9.056279 49.938762 0</gx:coord>
-<gx:coord >9.056223 49.93875 0</gx:coord>
-<gx:coord >9.056186 49.938744 0</gx:coord>
-<gx:coord >9.05615 49.938732 0</gx:coord>
-<gx:coord >9.05615 49.938732 0</gx:coord>
-<gx:coord >9.056149 49.938727 0</gx:coord>
-<gx:coord >9.05613 49.938727 0</gx:coord>
-<gx:coord >9.056131 49.938721 0</gx:coord>
-<gx:coord >9.05613 49.938715 0</gx:coord>
-<gx:coord >9.056113 49.938721 0</gx:coord>
-<gx:coord >9.056113 49.938721 0</gx:coord>
-<gx:coord >9.05613 49.938727 0</gx:coord>
-<gx:coord >9.056112 49.938715 0</gx:coord>
-<gx:coord >9.056149 49.93868 0</gx:coord>
-<gx:coord >9.056131 49.938721 0</gx:coord>
-<gx:coord >9.05615 49.938732 0</gx:coord>
-<gx:coord >9.056168 49.938634 0</gx:coord>
-<gx:coord >9.05613 49.938739 0</gx:coord>
-<gx:coord >9.056131 49.938732 0</gx:coord>
-<gx:coord >9.056131 49.938732 0</gx:coord>
-<gx:coord >9.056131 49.938732 0</gx:coord>
-<gx:coord >9.056131 49.938732 0</gx:coord>
-</gx:Track>
-</Placemark>
-</Folder>
-</Folder>
-</kml>
-</script>
+<style>
+#landing{position:fixed;inset:0;display:grid;place-items:center;z-index:8;padding:90px 16px 16px;background:radial-gradient(ellipse at center,rgba(13,20,24,.35),rgba(13,20,24,.82));pointer-events:none}
+#landing[hidden]{display:none}
+#landing>div{pointer-events:auto;width:100%;max-width:460px;padding:26px 24px 22px;text-align:left}
+#landing h1{margin:0 0 6px;font-size:clamp(30px,7vw,40px);line-height:1.05}
+#landing p{margin:8px 0;color:var(--dim);font-size:15px}
+#landing .big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;margin:16px 0 10px;border-radius:12px;background:var(--am);color:#1b1205;font-weight:700;font-size:17px;cursor:pointer}
+#landing .big input{display:none}#landing .big svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+#llast{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:600;cursor:pointer;padding:8px 12px}
+#lmsg{margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(255,107,90,.15);color:#ffd9d4;font-size:14px}
+.drophint{display:none}@media(hover:hover){.drophint{display:block}}
+body.dragging #landing>div{outline:2px dashed var(--am);outline-offset:6px}
+body.noflight #hud,body.noflight #dock,body.noflight #vid,body.noflight #asp,body.noflight #tbadge{display:none!important}
+</style>
+<div id="landing">
+  <div class="pnl">
+    <h1>Flug-Replay 3D</h1>
+    <p>Lade die KML-Datei deines Flugs, dann spielt die Karte ihn mit Hubschrauber, Höhe und Geschwindigkeit in 3D ab.</p>
+    <label class="big"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>KML-Datei auswählen<input id="lfile" type="file"></label>
+    <button id="llast" hidden></button>
+    <p class="drophint">Du kannst die Datei auch einfach hierher ziehen.</p>
+    <p style="font-size:13.5px">Benötigt wird ein Track mit Zeitstempeln (gx:Track), wie ihn der ADS-B-Viewer als KML exportiert. Die Datei bleibt auf deinem Gerät.</p>
+    <p id="lmsg" hidden></p>
+  </div>
+</div>
+<style>
+#vsheet{position:fixed;left:10px;right:10px;top:calc(64px + var(--st));max-width:520px;margin:0 auto;padding:16px 18px 18px;z-index:30;max-height:calc(100% - 90px);overflow:auto;background:rgba(13,20,24,.97)}
+#vsheet h2{margin:0 0 6px;font-size:19px}#vsheet p{margin:6px 0 10px;color:var(--dim);font-size:14px}
+#vprogwrap{height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin:12px 0 8px}#vbar{height:100%;width:0;background:var(--am)}
+#vtxt{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+#vvideo{width:100%;border-radius:10px;background:#000;margin:8px 0;max-height:46vh}
+#vmsg{font-size:14px;margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(90,209,255,.1)}#vmsg.verr{background:rgba(255,107,90,.15);color:#ffd9d4}
+a.btnlink{display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:10px;background:var(--am);color:#1b1205;font-weight:700;text-decoration:none}
+body.exporting #top,body.exporting #dock,body.exporting #sheet,body.exporting .cesium-viewer-bottom{display:none!important}
+body.exporting #vsheet{top:50%;transform:translateY(-50%)}
+</style>
+<div id="vsheet" class="pnl" hidden>
+  <h2>Video exportieren</h2>
+  <div id="vform">
+    <p>Das Video startet in der Übersicht, fliegt dann hinter den Hubschrauber und begleitet ihn vom Abheben bis zur Landung. Zum Schluss zoomt es wieder heraus. Das Video wird Bild für Bild auf deinem Gerät berechnet.</p>
+    <div class="grid2">
+      <label>Format<select id="vfmt" class="inp"><option value="1920x1080">Querformat 1920×1080</option><option value="1280x720">Querformat 1280×720</option><option value="1080x1920">Hochformat 1080×1920 (Story)</option><option value="1080x1080">Quadrat 1080×1080</option></select></label>
+      <label>Länge<select id="vlen" class="inp"><option value="30">30 Sekunden</option><option value="45" selected>45 Sekunden</option><option value="60">60 Sekunden</option><option value="90">90 Sekunden</option><option value="120">2 Minuten</option></select></label>
+    </div>
+    <label class="chk"><input id="vhud" type="checkbox" checked> Flugwerte und Uhrzeit einblenden</label>
+    <p>Bei mehreren Flügen wird der oben ausgewählte verwendet. Lufträume, Spur und Gelände erscheinen so, wie sie gerade eingestellt sind.</p>
+    <div class="btns"><button id="vstart" class="pri">Video erstellen</button><button id="vclose">Schließen</button></div>
+  </div>
+  <div id="vrun" hidden>
+    <p>Video wird berechnet. Bitte die Seite geöffnet lassen.</p>
+    <div id="vprogwrap"><div id="vbar"></div></div>
+    <div id="vtxt">Vorbereitung …</div>
+    <div class="btns"><button id="vcancel">Abbrechen</button></div>
+  </div>
+  <div id="vres" hidden>
+    <video id="vvideo" controls playsinline></video>
+    <p id="vinfo"></p>
+    <div class="btns"><a id="vdl" class="btnlink" href="#">Speichern</a><button id="vshare" hidden>Teilen</button><button id="vagain">Neues Video</button></div>
+  </div>
+  <p id="vmsg" hidden></p>
+</div>
+
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/';</script>
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/Cesium.js"></script>
 <script>
@@ -1418,7 +779,7 @@ else {
   }
 
   // ---------- Szene bauen ----------
-  function load(text, label) {
+  function load(text, label, fromStore) {
     try {
       const { tracks, name } = parseKML(text);
       st.S = FlightData.build(tracks); st.name = name || label || 'Flug';
@@ -1431,7 +792,30 @@ else {
       const a = st.S.segs[0][0];
       setTime(Math.max(0, idxAt(st.S.raw[a].t) - Math.round(25000 / st.S.dt)));
       setCam('overview');
-    } catch (e) { msg(fmtErr(e), true); console.error(e); }
+      document.body.classList.remove('noflight'); $('landing').hidden = true;
+      if (!fromStore) DB.set('lastkml', { text, label: st.name, t: st.S.t[0] });
+      lastUi();
+    } catch (e) {
+      console.error(e);
+      const t = (e && e.message) || fmtErr(e);
+      if (document.body.classList.contains('noflight')) { $('lmsg').textContent = t; $('lmsg').hidden = false; }
+      else msg(t, true);
+    }
+  }
+  function openFile(f) {
+    if (!f) return;
+    $('lmsg').hidden = true;
+    if (/\.kmz$/i.test(f.name)) { const t = 'KMZ (gezippt) wird nicht unterstützt. Bitte als KML exportieren oder entpacken.'; if (document.body.classList.contains('noflight')) { $('lmsg').textContent = t; $('lmsg').hidden = false; } else msg(t, true); return; }
+    f.text().then(t => load(t, f.name.replace(/\.[^.]+$/, '')));
+  }
+  function lastUi() {
+    DB.get('lastkml').then(r => {
+      const b = $('llast');
+      if (!r || !r.text) { b.hidden = true; return; }
+      b.hidden = false;
+      b.textContent = 'Zuletzt geöffnet: ' + r.label + (r.t ? ' · ' + new Date(r.t).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) : '');
+      b.onclick = () => load(r.text, r.label, true);
+    });
   }
 
   function rebuild() {
@@ -1721,14 +1105,11 @@ else {
   $('zin').onclick = () => { st.chase = Math.max(30, st.chase * 0.75); };
   $('zout').onclick = () => { st.chase = Math.min(1500, st.chase * 1.33); };
   $('legs').onchange = e => { const k = +e.target.value; setTime(Math.max(0, idxAt(st.S.raw[st.S.segs[k][0]].t) - Math.round(20000 / st.S.dt))); };
-  $('file').onchange = e => {
-    const f = e.target.files[0]; if (!f) return;
-    if (/\.kmz$/i.test(f.name)) { msg('KMZ (gezippt) wird nicht unterstützt. Bitte als KML exportieren oder entpacken.', true); return; }
-    f.text().then(t => load(t, f.name.replace(/\.[^.]+$/, '')));
-    e.target.value = '';
-  };
-  document.addEventListener('dragover', e => e.preventDefault());
-  document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) f.text().then(t => load(t, f.name.replace(/\.[^.]+$/, ''))); });
+  $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+  $('lfile').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+  document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+  document.addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dragging'); openFile(e.dataTransfer.files[0]); });
 
   $('gear').onclick = () => { $('sheet').hidden = !$('sheet').hidden; $('token').value = token; };
   $('close').onclick = () => { $('sheet').hidden = true; };
@@ -1768,8 +1149,211 @@ else {
   $('mscale').onchange = e => { const m = st.models[st.slot]; if (!m) return; m.scale = Math.max(0.01, +e.target.value || 1); saveModelMeta(); rebuild(); };
   $('mdel').onclick = () => { const m = st.models[st.slot]; if (m && m.url) URL.revokeObjectURL(m.url); delete st.models[st.slot]; DB.del('model-' + st.slot); modelUi(); rebuild(); };
 
+
+  // ---------- Video-Export (WebCodecs, Bild für Bild) ----------
+  const FPS = 30;
+  const MUX = { mp4: 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js', webm: 'https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/build/webm-muxer.js' };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Bibliothek konnte nicht geladen werden: ' + src)); document.head.appendChild(s); });
+  const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const angLerp = (a, b, u) => { let d = b - a; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); return a + d * u; };
+  const vid = { busy: false, cancel: false, url: null };
+
+  async function pickCodec(w, h) {
+    const base = { width: w, height: h, bitrate: Math.round(w * h * 30 * 0.14), framerate: FPS };
+    const list = [
+      { mux: 'mp4', mcodec: 'avc', cfg: { ...base, codec: 'avc1.640033', avc: { format: 'avc' } } },
+      { mux: 'mp4', mcodec: 'avc', cfg: { ...base, codec: 'avc1.4d0033', avc: { format: 'avc' } } },
+      { mux: 'mp4', mcodec: 'avc', cfg: { ...base, codec: 'avc1.42e033', avc: { format: 'avc' } } },
+      { mux: 'webm', mcodec: 'V_VP9', cfg: { ...base, codec: 'vp09.00.40.08' } },
+      { mux: 'webm', mcodec: 'V_VP8', cfg: { ...base, codec: 'vp8' } }
+    ];
+    for (const c of list) { try { const r = await VideoEncoder.isConfigSupported(c.cfg); if (r.supported) return c; } catch (e) {} }
+    return null;
+  }
+
+  function smoothArr(src, tau) {
+    const a = Float64Array.from(src); if (tau <= 1) return a; const al = 1 / tau;
+    for (let i = 1; i < a.length; i++) a[i] += (a[i - 1] - a[i]) * (1 - al);
+    for (let i = a.length - 2; i >= 0; i--) a[i] += (a[i + 1] - a[i]) * (1 - al);
+    return a;
+  }
+
+  function hudValues(i) {
+    const S = st.S, air = S.air[i] > 0.5, vs = air ? Math.round(S.vs[i] * FPM / 10) * 10 : 0;
+    return [
+      [air ? String(Math.round(S.alt[i] * FT)) : 'GND', 'ALT ft'],
+      [air && st.H ? String(Math.round((st.H[i] - st.gnd[i]) * FT)) : '0', st.terr ? 'AGL ft' : 'über Platz ft'],
+      [String(Math.round(S.gs[i] * KT)), 'GS kt'],
+      [(vs > 0 ? '+' : '') + vs, 'VS fpm'],
+      [String(Math.round(((S.hdg[i] * 180 / Math.PI) % 360 + 360) % 360) || 360).padStart(3, '0'), 'HDG']
+    ];
+  }
+
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+  function drawHud(ctx, W, Hh, i, phase, alpha, prog) {
+    const S = st.S, s = Math.min(W, Hh) / 1080, F = "'Barlow', 'Barlow Semi Condensed', system-ui, sans-serif";
+    const d = new Date(S.t[i]);
+    const date = d.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
+    ctx.save();
+    if (phase === 'title' && alpha > 0) {
+      ctx.globalAlpha = alpha;
+      const g = ctx.createLinearGradient(0, Hh * 0.55, 0, Hh); g.addColorStop(0, 'rgba(13,20,24,0)'); g.addColorStop(1, 'rgba(13,20,24,.75)');
+      ctx.fillStyle = g; ctx.fillRect(0, Hh * 0.55, W, Hh * 0.45);
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
+      ctx.font = '700 ' + Math.round(84 * s) + 'px ' + F; ctx.fillText(st.name, 70 * s, Hh - 150 * s);
+      const segs = S.segs, a = segs[0][0], b = segs[segs.length - 1][1];
+      const mins = Math.round(segs.reduce((m, [x, y]) => m + (S.raw[y].t - S.raw[x].t), 0) / 60000);
+      ctx.font = '500 ' + Math.round(40 * s) + 'px ' + F; ctx.fillStyle = '#d6e2e8';
+      ctx.fillText(date + '  ·  ' + hhmm(S.raw[a].t) + '–' + hhmm(b >= 0 ? S.raw[b].t : S.t[S.n - 1]) + ' UTC  ·  ' + mins + ' min in der Luft', 70 * s, Hh - 90 * s);
+      ctx.fillStyle = '#ffb020'; ctx.fillRect(70 * s, Hh - 255 * s, 90 * s, 8 * s);
+    }
+    if (phase === 'follow' && alpha > 0 && $('vhud').checked) {
+      ctx.globalAlpha = alpha;
+      const vals = hudValues(i), bw = 150 * s, bh = 112 * s, x0 = 40 * s, y0 = Hh - bh - 40 * s;
+      rr(ctx, x0, y0, bw * vals.length + 20 * s, bh, 18 * s); ctx.fillStyle = 'rgba(13,20,24,.78)'; ctx.fill();
+      vals.forEach(([v, l], k) => {
+        const x = x0 + 22 * s + k * bw;
+        ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(46 * s) + 'px ' + F; ctx.fillText(v, x, y0 + 58 * s);
+        ctx.fillStyle = '#9fb0b8'; ctx.font = '500 ' + Math.round(22 * s) + 'px ' + F; ctx.fillText(l, x, y0 + 92 * s);
+      });
+      // Titel + Uhrzeit oben links
+      rr(ctx, 40 * s, 40 * s, 440 * s, 108 * s, 18 * s); ctx.fillStyle = 'rgba(13,20,24,.72)'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(40 * s) + 'px ' + F; ctx.fillText(st.name, 64 * s, 92 * s);
+      ctx.fillStyle = '#d6e2e8'; ctx.font = '500 ' + Math.round(26 * s) + 'px ' + F;
+      ctx.fillText(date + '  ' + d.toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin' }), 64 * s, 130 * s);
+      // Fortschritt
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, Hh - 8 * s, W, 8 * s);
+      ctx.fillStyle = '#ffb020'; ctx.fillRect(0, Hh - 8 * s, W * prog, 8 * s);
+    }
+    ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff'; ctx.font = '500 ' + Math.round(18 * s) + 'px ' + F; ctx.textAlign = 'right';
+    ctx.fillText('Luftbild: Esri, Maxar · Gelände: Cesium · Daten: ADS-B', W - 24 * s, Hh - 22 * s);
+    ctx.restore();
+  }
+
+  async function exportVideo() {
+    if (vid.busy || !st.S) return;
+    if (!window.VideoEncoder || !window.VideoFrame) { vmsg('Dieser Browser kann keine Videos erzeugen (WebCodecs fehlt). Bitte aktuellen Chrome, Edge oder Safari ab Version 17 nutzen.', true); return; }
+    const [W, Hh] = $('vfmt').value.split('x').map(Number), LEN = +$('vlen').value, portrait = Hh > W;
+    const codec = await pickCodec(W, Hh);
+    if (!codec) { vmsg('Kein passender Video-Encoder in diesem Browser gefunden.', true); return; }
+    try { if (codec.mux === 'mp4' && !window.Mp4Muxer) await loadScript(MUX.mp4); if (codec.mux === 'webm' && !window.WebMMuxer) await loadScript(MUX.webm); }
+    catch (e) { vmsg(fmtErr(e), true); return; }
+
+    const S = st.S, legI = Math.max(0, +$('legs').value || 0), [sa, sb] = S.segs[Math.min(legI, S.segs.length - 1)];
+    const tStart = Math.max(S.t0, S.raw[sa].t - 12000), tEnd = Math.min(S.t[S.n - 1], S.raw[sb].t + 8000);
+    const hcam = smoothArr(S.hdg, 3500 / S.dt);
+    const dIntro = 4, dTrans = 3.5, dOut = 3.5, dFollow = Math.max(8, LEN - dIntro - dTrans - dOut);
+    const N = Math.round(LEN * FPS);
+    const idxF = ms => Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
+    const at = (arr, ms) => { const f = idxF(ms), a = Math.floor(f), b = Math.min(S.n - 1, a + 1); return arr[a] + (arr[b] - arr[a]) * (f - a); };
+    const heliPos = ms => st.mark.position.getValue(CB.JulianDate.fromDate(new Date(ms)));
+    const ovRange = st.bs.radius * (portrait ? 3.6 : 2.5), ovPitch = -0.68, side = 0.42;
+    const chase = ms => ({ tgt: heliPos(ms), h: at(hcam, ms) + side, p: -0.27, r: portrait ? 95 : 72 });
+    const ov = u => ({ tgt: st.bs.center, h: at(hcam, tStart) - 0.9 + 0.35 * u, p: ovPitch, r: ovRange });
+    const mix = (A, B, u, ut) => ({ tgt: CB.Cartesian3.lerp(A.tgt, B.tgt, ut == null ? u : ut, new CB.Cartesian3()), h: angLerp(A.h, B.h, u), p: lerp(A.p, B.p, u), r: Math.exp(lerp(Math.log(A.r), Math.log(B.r), u)) });
+
+    // Zustand sichern, Szene auf Videogröße umstellen
+    const map = $('map'), saved = { style: map.getAttribute('style') || '', cam: st.cam, anim: viewer.clock.shouldAnimate, time: viewer.clock.currentTime.clone(), rs: viewer.resolutionScale };
+    vid.busy = true; vid.cancel = false;
+    $('vform').hidden = true; $('vres').hidden = true; $('vrun').hidden = false; $('vbar').style.width = '0%';
+    document.body.classList.add('exporting');
+    setCam('export');
+    scene.screenSpaceCameraController.enableInputs = false;
+    viewer.clock.shouldAnimate = false;
+    viewer.useDefaultRenderLoop = false;
+    map.setAttribute('style', 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + Hh + 'px');
+    viewer.resolutionScale = 1 / (window.devicePixelRatio || 1);
+    viewer.resize();
+    const minPx = st.prim ? st.prim.minimumPixelSize : 54;
+    if (st.prim) st.prim.minimumPixelSize = Math.round(70 * Math.min(W, Hh) / 720);
+    const comp = document.createElement('canvas'); comp.width = W; comp.height = Hh;
+    const ctx = comp.getContext('2d');
+    let muxer, target, encErr = null;
+    if (codec.mux === 'mp4') { target = new Mp4Muxer.ArrayBufferTarget(); muxer = new Mp4Muxer.Muxer({ target, video: { codec: 'avc', width: W, height: Hh }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' }); }
+    else { target = new WebMMuxer.ArrayBufferTarget(); muxer = new WebMMuxer.Muxer({ target, video: { codec: codec.mcodec, width: W, height: Hh, frameRate: FPS }, firstTimestampBehavior: 'offset' }); }
+    const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
+    enc.configure(codec.cfg);
+    const t0 = performance.now();
+    try {
+      for (let i = 0; i < N; i++) {
+        if (vid.cancel) throw new Error('abgebrochen');
+        if (encErr) throw encErr;
+        const T = i / FPS;
+        let ms, pose, phase = 'follow', alpha = 1, wait = 200;
+        if (T < dIntro) {
+          ms = tStart; pose = ov(T / dIntro); phase = 'title'; alpha = Math.min(1, T / 0.6, (dIntro + dTrans * 0.4 - T) / 0.8); if (i === 0) wait = 6000;
+        } else if (T < dIntro + dTrans) {
+          const u = ease((T - dIntro) / dTrans); ms = tStart; pose = mix(ov(1), chase(tStart), u, ease(Math.min(1, (T - dIntro) / dTrans * 1.8)));
+          phase = u < 0.4 ? 'title' : 'follow'; alpha = u < 0.4 ? 1 - u / 0.4 : (u - 0.4) / 0.6; wait = 400;
+        } else if (T < dIntro + dTrans + dFollow) {
+          const u = (T - dIntro - dTrans) / dFollow; ms = lerp(tStart, tEnd, u); pose = chase(ms);
+        } else {
+          const u = ease((T - dIntro - dTrans - dFollow) / dOut); ms = tEnd; pose = mix(chase(tEnd), ov(1), u, ease(Math.max(0, ((T - dIntro - dTrans - dFollow) / dOut - 0.45) / 0.55)));
+          phase = u > 0.5 ? 'title' : 'follow'; alpha = u > 0.5 ? (u - 0.5) / 0.5 : 1 - u / 0.5; wait = 400;
+        }
+        viewer.clock.currentTime = CB.JulianDate.fromDate(new Date(ms));
+        scene.camera.lookAt(pose.tgt, new CB.HeadingPitchRange(pose.h, pose.p, pose.r));
+        // rendern, bis die Kacheln da sind (begrenzt)
+        const w0 = performance.now();
+        viewer.render();
+        while (!scene.globe.tilesLoaded && performance.now() - w0 < wait) { await sleep(12); viewer.render(); }
+        ctx.drawImage(scene.canvas, 0, 0, W, Hh);
+        drawHud(ctx, W, Hh, Math.round(idxF(ms)), phase, alpha, (ms - tStart) / (tEnd - tStart));
+        const frame = new VideoFrame(comp, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+        enc.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
+        frame.close();
+        while (enc.encodeQueueSize > 3) await sleep(4);
+        if (i % 3 === 0) {
+          const el = (performance.now() - t0) / 1000, rest = el / (i + 1) * (N - i - 1);
+          $('vbar').style.width = (100 * (i + 1) / N).toFixed(1) + '%';
+          $('vtxt').textContent = 'Bild ' + (i + 1) + ' von ' + N + ' · noch ca. ' + (rest > 90 ? Math.round(rest / 60) + ' min' : Math.round(rest) + ' s');
+          await sleep(0);
+        }
+      }
+      await enc.flush(); muxer.finalize();
+      const type = codec.mux === 'mp4' ? 'video/mp4' : 'video/webm';
+      const blob = new Blob([target.buffer], { type });
+      if (vid.url) URL.revokeObjectURL(vid.url);
+      vid.url = URL.createObjectURL(blob);
+      const fname = ('Replay ' + st.name + ' ' + new Date(S.t[0]).toISOString().slice(0, 10)).replace(/[^\w\-. ]+/g, '').replace(/\s+/g, '-') + '.' + codec.mux;
+      vid.file = new File([blob], fname, { type });
+      $('vvideo').src = vid.url; $('vdl').href = vid.url; $('vdl').download = fname;
+      $('vshare').hidden = !(navigator.canShare && navigator.canShare({ files: [vid.file] }));
+      $('vinfo').textContent = fname + ' · ' + (blob.size / 1e6).toFixed(1) + ' MB · ' + W + '×' + Hh + ' · ' + LEN + ' s';
+      $('vres').hidden = false;
+    } catch (e) {
+      vmsg(String(e && e.message) === 'abgebrochen' ? 'Export abgebrochen.' : 'Video-Export fehlgeschlagen: ' + fmtErr(e), String(e && e.message) !== 'abgebrochen');
+      $('vform').hidden = false;
+    } finally {
+      try { if (enc.state !== 'closed') enc.close(); } catch (e) {}
+      if (st.prim) st.prim.minimumPixelSize = minPx;
+      map.setAttribute('style', saved.style);
+      viewer.useDefaultRenderLoop = true;
+      applyRes(); viewer.resize();
+      scene.camera.lookAtTransform(CB.Matrix4.IDENTITY);
+      document.body.classList.remove('exporting');
+      viewer.clock.currentTime = saved.time;
+      $('vrun').hidden = true; vid.busy = false;
+      setCam(saved.cam === 'export' ? 'overview' : saved.cam);
+    }
+  }
+  function vmsg(t, err) { const m = $('vmsg'); m.textContent = t; m.className = err ? 'verr' : ''; m.hidden = !t; }
+
+  $('vid').onclick = () => { $('vsheet').hidden = false; $('sheet').hidden = true; vmsg(''); if (!vid.busy) { $('vform').hidden = false; } };
+  $('vclose').onclick = () => { if (!vid.busy) $('vsheet').hidden = true; };
+  $('vstart').onclick = () => { vmsg(''); exportVideo(); };
+  $('vcancel').onclick = () => { vid.cancel = true; };
+  $('vagain').onclick = () => { $('vres').hidden = true; $('vform').hidden = false; };
+  $('vshare').onclick = () => { navigator.share({ files: [vid.file], title: 'Flug-Replay ' + st.name }).catch(() => {}); };
+  if (window.innerWidth < 900) $('vfmt').value = '1280x720';
+
   $('loading').remove();
-  load($('demo').textContent, 'D-HTAG');
+  // Start: Upload-Aufforderung statt Beispielflug
+  scene.camera.setView({ destination: CB.Cartesian3.fromDegrees(9.6, 47.2, 1400000), orientation: { heading: 0, pitch: -1.15, roll: 0 } });
+  lastUi();
   setTerrain();
   modelUi(); restoreModels();
   DB.get('asp').then(t => { if (t) { try { st.asp = JSON.parse(t); drawAirspace(); } catch (e) {} } });
