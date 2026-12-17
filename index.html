@@ -167,7 +167,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,label.ib:focus-wit
   <div class="btns"><button id="aspdel">Luftraumdaten löschen</button></div>
   <p>Daten von <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a> (CC BY-NC 4.0). Nur zur Veranschaulichung, nicht zur Flugvorbereitung. Höhen in FL werden vereinfacht wie MSL gezeigt; GND/AGL-Grenzen beziehen sich auf eine mittlere Geländehöhe.</p>
   <div class="btns"><button id="close" class="pri">Fertig</button></div>
-  <p style="font-size:12px">Version 9 · Cesium 1.138</p>
+  <p style="font-size:12px">Version 10 · Cesium 1.138</p>
 </div>
 
 <script>
@@ -1244,15 +1244,43 @@ else {
 
     const S = st.S, legI = Math.max(0, +$('legs').value || 0), [sa, sb] = S.segs[Math.min(legI, S.segs.length - 1)];
     const tStart = Math.max(S.t0, S.raw[sa].t - 12000), tEnd = Math.min(S.t[S.n - 1], S.raw[sb].t + 8000);
-    const hcam = smoothArr(S.hdg, 3500 / S.dt);
     const dIntro = 4, dTrans = 3.5, dOut = 3.5, dFollow = Math.max(8, LEN - dIntro - dTrans - dOut);
     const N = Math.round(LEN * FPS);
     const idxF = ms => Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
     const at = (arr, ms) => { const f = idxF(ms), a = Math.floor(f), b = Math.min(S.n - 1, a + 1); return arr[a] + (arr[b] - arr[a]) * (f - a); };
     const heliPos = ms => st.mark.position.getValue(CB.JulianDate.fromDate(new Date(ms)));
-    const ovRange = st.bs.radius * (portrait ? 3.6 : 2.5), ovPitch = -0.68, side = 0.42;
-    const chase = ms => ({ tgt: heliPos(ms), h: at(hcam, ms) + side, p: -0.27, r: portrait ? 95 : 72 });
-    const ov = u => ({ tgt: st.bs.center, h: at(hcam, tStart) - 0.9 + 0.35 * u, p: ovPitch, r: ovRange });
+    const ovRange = st.bs.radius * (portrait ? 3.6 : 2.5), ovPitch = -0.68;
+    // --- Kameraregie nach Zeitraffer ---
+    // F = wie viele Flugsekunden pro Videosekunde vergehen
+    const F = Math.max(1, (tEnd - tStart) / 1000 / dFollow);
+    const tau = videoSec => videoSec * F * 1000 / S.dt;        // Glättung in Videozeit -> Rasterpunkte
+    const fov = scene.camera.frustum.fov || 1.0, aspect = W / Hh;
+    const hfov = aspect >= 1 ? 2 * Math.atan(Math.tan(fov / 2) * aspect) : fov;   // horizontaler Blickwinkel
+    const viewW = r => 2 * r * Math.tan(hfov / 2);
+    const FLOW = portrait ? 0.22 : 0.28;                         // Anteil der Bildbreite, der pro Videosekunde vorbeiziehen darf
+    const Rmin = portrait ? 95 : 72, Rmax = Math.max(Rmin * 2, st.bs.radius * 1.5);
+    const gsS = smoothArr(S.gs, tau(4));
+    const logR = new Float64Array(S.n);
+    for (let i = 0; i < S.n; i++) {
+      const v = Math.max(gsS[i], 12) * F;                         // Bodenstrecke pro Videosekunde (m)
+      const r = v / (FLOW * viewW(1));
+      logR[i] = Math.log(Math.min(Rmax, Math.max(Rmin, r)));
+    }
+    const logRs = smoothArr(logR, tau(2.5));
+    const hNear = smoothArr(S.hdg, tau(1.8)), hFar = smoothArr(S.hdg, tau(7));
+    const pLon = smoothArr(S.lon, tau(0.5)), pLat = smoothArr(S.lat, tau(0.5)), pH = smoothArr(st.H, tau(0.8));
+    const far = r => Math.min(1, Math.max(0, Math.log(r / Rmin) / Math.log(Math.max(Rmin * 1.01, Math.min(Rmax, 12000)) / Rmin)));
+    const chase = ms => {
+      const r = Math.exp(at(logRs, ms)), s = far(r);
+      return {
+        tgt: CB.Cartesian3.fromDegrees(at(pLon, ms), at(pLat, ms), at(pH, ms)),
+        h: angLerp(at(hNear, ms), at(hFar, ms), s) + 0.42 * (1 - s) + 0.25 * s,
+        p: lerp(-0.27, -0.82, Math.pow(s, 0.8)),
+        r
+      };
+    };
+    st.vidInfo = 'Zeitraffer ' + Math.round(F) + '×, Kameraabstand ' + Math.round(Math.exp(Math.min(...logRs.filter((x, i) => S.t[i] >= tStart && S.t[i] <= tEnd)))) + '–' + Math.round(Math.exp(Math.max(...logRs.filter((x, i) => S.t[i] >= tStart && S.t[i] <= tEnd)))) + ' m';
+    const ov = u => ({ tgt: st.bs.center, h: at(hFar, tStart) - 0.9 + 0.35 * u, p: ovPitch, r: ovRange });
     const mix = (A, B, u, ut) => ({ tgt: CB.Cartesian3.lerp(A.tgt, B.tgt, ut == null ? u : ut, new CB.Cartesian3()), h: angLerp(A.h, B.h, u), p: lerp(A.p, B.p, u), r: Math.exp(lerp(Math.log(A.r), Math.log(B.r), u)) });
 
     // Zustand sichern, Szene auf Videogröße umstellen
@@ -1322,7 +1350,7 @@ else {
       vid.file = new File([blob], fname, { type });
       $('vvideo').src = vid.url; $('vdl').href = vid.url; $('vdl').download = fname;
       $('vshare').hidden = !(navigator.canShare && navigator.canShare({ files: [vid.file] }));
-      $('vinfo').textContent = fname + ' · ' + (blob.size / 1e6).toFixed(1) + ' MB · ' + W + '×' + Hh + ' · ' + LEN + ' s';
+      $('vinfo').textContent = fname + ' · ' + (blob.size / 1e6).toFixed(1) + ' MB · ' + W + '×' + Hh + ' · ' + LEN + ' s · ' + st.vidInfo;
       $('vres').hidden = false;
     } catch (e) {
       vmsg(String(e && e.message) === 'abgebrochen' ? 'Export abgebrochen.' : 'Video-Export fehlgeschlagen: ' + fmtErr(e), String(e && e.message) !== 'abgebrochen');
