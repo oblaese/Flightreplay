@@ -21,6 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #map{position:fixed;inset:0}
 .cesium-viewer-bottom{bottom:calc(196px + var(--sb))!important;left:10px!important}
 .cesium-widget-credits{font-size:10px!important;opacity:.6}
+body.g3d .cesium-widget-credits{opacity:1}
 button,select,input{font:inherit;color:inherit}
 .pnl{background:linear-gradient(180deg,var(--p1),var(--p2));backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--edge);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06)}
 button:focus-visible,select:focus-visible,input:focus-visible,label:focus-within>.sw{outline:2px solid var(--cy);outline-offset:2px}
@@ -194,6 +195,11 @@ label.ib input{display:none}
         <p>Kostenlos auf <a href="https://ion.cesium.com/signup" target="_blank" rel="noopener">ion.cesium.com</a>, unter „Access Tokens“. Ein hier eingetragener Token gilt nur in diesem Browser.</p>
       </div>
       <div class="grp">
+        <h3>Kartenmaterial</h3>
+        <label class="opt"><span>Fotorealistisch (Google 3D)<small>Städte, Gebäude und Wald in 3D – braucht deutlich mehr Daten und Leistung</small></span><input id="og3d" type="checkbox"></label>
+        <p id="g3dstat">Voraussetzung: „Google Photorealistic 3D Tiles“ ist in deinem Cesium-ion-Konto unter „My Assets“ hinzugefügt.</p>
+      </div>
+      <div class="grp">
         <h3>Relief</h3>
         <div class="rng-h"><span>Geländeüberhöhung</span><b id="exagv">1,5×</b></div>
         <input id="exag" class="rng" type="range" min="1" max="3" step="0.5" value="1.5" aria-label="Geländeüberhöhung">
@@ -260,9 +266,9 @@ label.ib input{display:none}
       </div>
       <div class="grp">
         <h3>Quellen</h3>
-        <p>Karte: Cesium · Luftbild: Esri, Maxar, Earthstar Geographics · Gelände: Cesium World Terrain · Lufträume: openAIP</p>
+        <p>Karte: Cesium · Luftbild: Esri, Maxar, Earthstar Geographics · Gelände: Cesium World Terrain · Fotorealistisch: Google (über Cesium ion) · Lufträume: openAIP</p>
       </div>
-      <p class="note">Version 12 · Cesium 1.138</p>
+      <p class="note">Version 13 · Cesium 1.138</p>
     </section>
   </div>
 </div>
@@ -773,7 +779,7 @@ else {
   let ownToken = ls('ionToken') || '';
   let token = ownToken || cfgToken;
   st.k = +(ls('exag') || 1.5);
-  st.winV = ls('win') || '0'; setWin(st.winV); st.wall = ls('wall') !== '0'; st.plumb = ls('plumb') !== '0'; st.labels = ls('labels') !== '0'; st.contour = ls('contour') === '1'; st.slot = ls('slot') || 'std'; st.showAsp = ls('showAsp') !== '0'; st.showE = ls('showE') === '1';
+  st.winV = ls('win') || '0'; setWin(st.winV); st.g3d = ls('g3d') === '1'; st.tileset = null; st.wall = ls('wall') !== '0'; st.plumb = ls('plumb') !== '0'; st.labels = ls('labels') !== '0'; st.contour = ls('contour') === '1'; st.slot = ls('slot') || 'std'; st.showAsp = ls('showAsp') !== '0'; st.showE = ls('showE') === '1';
 
   // kleiner IndexedDB-Speicher für Modelle und Luftraumdaten
   const DB = (() => {
@@ -901,6 +907,33 @@ else {
     });
   }
 
+  // --- Google Photorealistic 3D Tiles (über Cesium ion) ---
+  // Gelände von Cesium bleibt im Hintergrund geladen: daraus kommen Höhenabgleich und AGL (Boden statt Dächer/Bäume).
+  function setPhoto() {
+    if (st.tileset) { scene.primitives.remove(st.tileset); st.tileset = null; }
+    scene.globe.show = true; document.body.classList.remove('g3d');
+    $('og3d').checked = st.g3d;
+    if (!st.g3d) { status(); return; }
+    if (!token) { msg('Für Google 3D wird ein Cesium-ion-Token benötigt.', true); st.g3d = false; $('og3d').checked = false; return; }
+    CB.Ion.defaultAccessToken = token;
+    $('g3dstat').textContent = 'Google 3D wird geladen …';
+    const light = st.res === 'fast' || window.innerWidth < 900;
+    CB.createGooglePhotorealistic3DTileset({ onlyUsingWithGoogleGeocoder: true }, {
+      maximumScreenSpaceError: light ? 24 : 16,
+      cacheBytes: (light ? 256 : 768) * 1024 * 1024, maximumCacheOverflowBytes: (light ? 128 : 384) * 1024 * 1024
+    }).then(ts => {
+      if (!st.g3d) { ts.destroy(); return; }
+      st.tileset = scene.primitives.add(ts);
+      scene.globe.show = false; document.body.classList.add('g3d');
+      $('g3dstat').textContent = 'Google 3D aktiv. Höhe über Grund wird weiter am Gelände gemessen, nicht an Dächern oder Bäumen.';
+      status();
+    }).catch(e => {
+      st.g3d = false; ls('g3d', '0'); $('og3d').checked = false;
+      $('g3dstat').textContent = 'Google 3D konnte nicht geladen werden.';
+      msg('Google 3D konnte nicht geladen werden (' + ((e && e.message) || fmtErr(e)) + '). Ist „Google Photorealistic 3D Tiles“ in deinem Cesium-ion-Konto unter „My Assets“ hinzugefügt?', true);
+    });
+  }
+
   function calibrate() {
     if (!st.S || !st.terrainProvider) { rebuild(); return; }
     const cart = st.S.raw.map(p => CB.Cartographic.fromDegrees(p.lon, p.lat));
@@ -924,7 +957,7 @@ else {
     ci.hidden = !cfgToken;
     ci.textContent = ownToken ? 'Dein eigener Token hat Vorrang vor dem Token der Seite.' : 'Diese Seite bringt bereits einen Token mit – du musst nichts eintragen.';
     const b = $('tbadge');
-    b.textContent = st.terr ? '3D-Gelände an' + (st.k > 1 ? ' · ' + st.k.toFixed(1).replace('.', ',') + '× überhöht' : '') : (token ? 'Gelände lädt …' : 'Gelände aus · Token in den Einstellungen');
+    b.textContent = st.tileset ? 'Google 3D an' + (st.k > 1 ? ' · ' + st.k.toFixed(1).replace('.', ',') + '× überhöht' : '') : st.terr ? '3D-Gelände an' + (st.k > 1 ? ' · ' + st.k.toFixed(1).replace('.', ',') + '× überhöht' : '') : (token ? 'Gelände lädt …' : 'Gelände aus · Token in den Einstellungen');
     b.className = st.terr ? 'on' : '';
   }
 
@@ -1277,6 +1310,7 @@ else {
   $('exag').value = st.k; $('exagv').textContent = st.k.toFixed(1).replace('.', ',') + '×';
   $('exag').oninput = e => { $('exagv').textContent = (+e.target.value).toFixed(1).replace('.', ',') + '×'; };
   $('exag').onchange = e => { st.k = +e.target.value; ls('exag', String(st.k)); scene.verticalExaggeration = st.k; setContour(); status(); rebuild(); };
+  $('og3d').onchange = e => { st.g3d = e.target.checked; ls('g3d', st.g3d ? '1' : '0'); setPhoto(); };
   $('res').value = st.res;
   $('res').onchange = e => { st.res = e.target.value; ls('res', st.res); applyRes(); };
   $('win').value = st.winV; if ($('win').value !== st.winV) { setWin('0'); $('win').value = '0'; }
@@ -1390,11 +1424,25 @@ else {
       ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, Hh - 8 * s, W, 8 * s);
       ctx.fillStyle = '#ffb020'; ctx.fillRect(0, Hh - 8 * s, W * prog, 8 * s);
     }
-    ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff'; ctx.font = '500 ' + Math.round(18 * s) + 'px ' + F; ctx.textAlign = 'right';
-    ctx.fillText('Luftbild: Esri, Maxar · Gelände: Cesium · Daten: ADS-B', W - 24 * s, Hh - 22 * s);
+    ctx.globalAlpha = 0.9; ctx.fillStyle = '#fff'; ctx.font = '500 ' + Math.round(18 * s) + 'px ' + F; ctx.textAlign = 'right';
+    if (st.tileset) {
+      // Google verlangt Logo + Datenquellen
+      const logo = googleLogo();
+      const dataTxt = 'Kartendaten: Google' + (vid.gcred ? ', ' + vid.gcred : '') + ' · Daten: ADS-B';
+      ctx.fillText(dataTxt, W - 24 * s, Hh - 22 * s);
+      if (logo && logo.complete && logo.naturalWidth) { const lh = 26 * s, lw = lh * logo.naturalWidth / logo.naturalHeight; ctx.drawImage(logo, 24 * s, Hh - 24 * s - lh, lw, lh); }
+      else { ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(24 * s) + 'px ' + F; ctx.fillText('Google', 24 * s, Hh - 22 * s); }
+    } else ctx.fillText('Luftbild: Esri, Maxar · Gelände: Cesium · Daten: ADS-B', W - 24 * s, Hh - 22 * s);
     ctx.restore();
   }
 
+  function googleLogo() {
+    if (vid.logo !== undefined) return vid.logo;
+    vid.logo = null;
+    const img = Array.from(document.querySelectorAll('.cesium-widget-credits img, .cesium-credit-lightbox img')).find(i => /google/i.test(i.src + ' ' + (i.alt || '') + ' ' + (i.title || '')));
+    if (img) { const c = new Image(); c.crossOrigin = 'anonymous'; c.src = img.src; vid.logo = c; }
+    return vid.logo;
+  }
   async function exportVideo() {
     if (vid.busy || !st.S) return;
     if (!window.VideoEncoder || !window.VideoFrame) { vmsg('Dieser Browser kann keine Videos erzeugen (WebCodecs fehlt). Bitte aktuellen Chrome, Edge oder Safari ab Version 17 nutzen.', true); return; }
@@ -1498,6 +1546,8 @@ else {
     else { target = new WebMMuxer.ArrayBufferTarget(); muxer = new WebMMuxer.Muxer({ target, video: { codec: codec.mcodec, width: W, height: Hh, frameRate: FPS }, firstTimestampBehavior: 'offset' }); }
     const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
     enc.configure(codec.cfg);
+    vid.logo = undefined; googleLogo();
+    vid.gcred = st.tileset ? Array.from(document.querySelectorAll('.cesium-widget-credits .cesium-credit-textContainer *, .cesium-widget-credits span')).map(x => x.textContent.trim()).filter(x => x && !/Esri|Cesium|Data attribution/i.test(x)).slice(0, 3).join(', ') : '';
     const t0 = performance.now();
     try {
       for (let i = 0; i < N; i++) {
@@ -1521,7 +1571,8 @@ else {
         // rendern, bis die Kacheln da sind (begrenzt)
         const w0 = performance.now();
         viewer.render();
-        while (!scene.globe.tilesLoaded && performance.now() - w0 < wait) { await sleep(12); viewer.render(); }
+        const loaded = () => (st.tileset ? st.tileset.tilesLoaded : scene.globe.tilesLoaded);
+        while (!loaded() && performance.now() - w0 < (st.tileset ? wait * 2.5 : wait)) { await sleep(12); viewer.render(); }
         ctx.drawImage(scene.canvas, 0, 0, W, Hh);
         drawHud(ctx, W, Hh, Math.round(idxF(ms)), phase, alpha, (ms - tStart) / (tEnd - tStart));
         const frame = new VideoFrame(comp, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
@@ -1577,6 +1628,7 @@ else {
   scene.camera.setView({ destination: CB.Cartesian3.fromDegrees(9.6, 47.2, 1400000), orientation: { heading: 0, pitch: -1.15, roll: 0 } });
   lastUi();
   setTerrain();
+  setPhoto();
   modelUi(); restoreModels();
   DB.get('asp').then(t => {
     if (t) { try { st.asp = JSON.parse(t); st.aspSrc = 'own'; drawAirspace(); return; } catch (e) {} }
