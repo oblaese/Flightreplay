@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1216">
+<!-- Volle Seitenadresse als Referer senden: nötig für Cesium-ion-Tokens mit „Allowed URLs“ inkl. Pfad -->
+<meta name="referrer" content="no-referrer-when-downgrade">
 <title>Flug-Replay 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -268,7 +270,7 @@ label.ib input{display:none}
         <h3>Quellen</h3>
         <p>Karte: Cesium · Luftbild: Esri, Maxar, Earthstar Geographics · Gelände: Cesium World Terrain · Fotorealistisch: Google (über Cesium ion) · Lufträume: openAIP</p>
       </div>
-      <p class="note">Version 13 · Cesium 1.138</p>
+      <p class="note">Version 13.1 · Cesium 1.138</p>
     </section>
   </div>
 </div>
@@ -280,7 +282,7 @@ function fmtErr(e) {
     if (typeof e === 'string') return e;
     if (e instanceof Error || e.message) return (e.name ? e.name + ': ' : '') + e.message + (e.stack ? ' | ' + String(e.stack).split('\n').slice(0, 3).join(' | ') : '');
     if (typeof Event !== 'undefined' && e instanceof Event) { const t = e.target || {}; return 'Event ' + e.type + (t.src || t.url ? ' von ' + (t.src || t.url) : '') + (t.status ? ' Status ' + t.status : ''); }
-    if ('statusCode' in e || 'responseHeaders' in e || 'response' in e) return e.statusCode ? 'Server antwortet mit Status ' + e.statusCode + (e.statusCode === 401 ? ' (Token ungültig)' : '') : 'Netzwerkfehler: keine Verbindung (blockiert oder offline)';
+    if ('statusCode' in e || 'responseHeaders' in e || 'response' in e) return e.statusCode ? 'Server antwortet mit Status ' + e.statusCode + (e.statusCode === 401 ? ' (Token ungültig)' : e.statusCode === 403 ? ' (Token für diese Webadresse nicht freigegeben – „Allowed URLs“ in Cesium ion prüfen)' : '') : 'Netzwerkfehler: keine Verbindung (blockiert oder offline)';
     return JSON.stringify(e).slice(0, 400);
   } catch (x) { return String(e); }
 }
@@ -902,7 +904,7 @@ else {
       scene.terrainProvider = tp; st.terrainProvider = tp; calibrate();
     }).catch(e => {
       st.terrainProvider = null; st.terr = null;
-      $('tstat').textContent = 'Gelände konnte nicht geladen werden. Token prüfen. (' + fmtErr(e) + ')';
+      $('tstat').textContent = 'Gelände konnte nicht geladen werden. (' + fmtErr(e) + ') Diese Adresse: ' + location.origin + location.pathname;
       msg('Cesium-ion-Token wurde abgelehnt, zeige flache Karte.', true);
     });
   }
