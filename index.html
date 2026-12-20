@@ -160,7 +160,7 @@ body.clean #bclean{color:var(--am)}
 }
 #zoom button{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--well);font-size:22px;cursor:pointer}
 @media(min-width:2200px){#top,#dock,#sheet,#vsheet{zoom:1.45}}@media(min-width:3000px){#top,#dock,#sheet,#vsheet{zoom:1.9}}
-@media(max-width:420px){.seg button{padding:0 8px}#cams .seg button svg{display:none}}
+@media(max-width:420px){.seg button{padding:0 6px}#cams .seg button svg{display:none}}
 </style>
 <div id="dock" class="pnl">
   <button id="dmin" aria-label="Leiste verkleinern" title="Leiste verkleinern"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -177,6 +177,7 @@ body.clean #bclean{color:var(--am)}
       <button data-cam="overview" class="on"><svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Übersicht</button>
       <button data-cam="follow"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>Folgen</button>
       <button data-cam="chase"><svg viewBox="0 0 24 24"><path d="M4 18 12 6l8 12"/><path d="M8 18h8"/></svg>Hinterher</button>
+      <button data-cam="pov"><svg viewBox="0 0 24 24"><path d="M3 16c2-5 5.5-8 9-8s7 3 9 8"/><path d="M3 16h18M12 8V5"/></svg>Cockpit</button>
     </div>
     <div id="zoom" hidden><button id="zin" aria-label="Näher">+</button><button id="zout" aria-label="Weiter weg">−</button></div>
   </div>
@@ -277,6 +278,11 @@ body.clean #bclean{color:var(--am)}
         <label class="opt"><span>Start- und Landemarken</span><input id="olabels" type="checkbox" checked></label>
       </div>
       <div class="grp">
+        <h3>Cockpit-Sicht</h3>
+        <label class="opt"><span>Querneigung mitdrehen<small>aus = Horizont bleibt gerade, angenehmer bei Reiseübelkeit</small></span><input id="opovroll" type="checkbox" checked></label>
+        <p>In der Cockpit-Sicht kannst du dich durch Ziehen umsehen; Doppeltipp schaut wieder nach vorne. Die Fluglage ist aus den ADS-B-Daten geschätzt.</p>
+      </div>
+      <div class="grp">
         <h3>Bildqualität</h3>
         <select id="res" class="inp" aria-label="Bildqualität"><option value="auto">Automatisch (empfohlen)</option><option value="sharp">Scharf – für starke Grafik</option><option value="fast">Leistung – für schwache Geräte</option></select>
         <p id="resinfo"></p>
@@ -293,9 +299,16 @@ body.clean #bclean{color:var(--am)}
             <label>Nase zeigt<select id="myaw" class="inp"><option value="0">korrekt</option><option value="90">+90° drehen</option><option value="180">180° drehen</option><option value="270">−90° drehen</option></select></label>
             <label>Skalierung<input id="mscale" class="inp" type="number" step="0.01" min="0.01" value="1"></label>
           </div>
+          <div id="mrotwrap" hidden>
+            <div class="grid2">
+              <label>Hauptrotor<select id="mrot" class="inp"></select></label>
+              <label>Heckrotor<select id="mtail" class="inp"></select></label>
+            </div>
+            <p id="mrotinfo"></p>
+          </div>
           <div class="btns"><button id="mdel">Modell entfernen</button></div>
         </div>
-        <p>Eigene Modelle als einzelne .glb-Datei, an der du die Nutzungsrechte hast. Sie bleiben nur in diesem Browser gespeichert; Rotoren drehen sich, wenn das Modell eine Animation mitbringt.</p>
+        <p>Eigene Modelle als einzelne .glb-Datei, an der du die Nutzungsrechte hast. Sie bleiben nur in diesem Browser gespeichert. Rotoren drehen sich, wenn sie im Modell als eigene Teile angelegt sind (z. B. „MainRotor“, „TailRotor“) oder das Modell eine Animation mitbringt.</p>
       </div>
     </section>
     <section class="pane" data-pane="asp" hidden>
@@ -326,7 +339,7 @@ body.clean #bclean{color:var(--am)}
         <h3>Bedienung</h3>
         <p>Flugstreifen, Instrumente und die Leiste unten lassen sich antippen bzw. mit dem Pfeil verkleinern. Das Auge oben rechts blendet alles aus – am Rechner auch mit der Taste H, Abspielen mit der Leertaste.</p>
       </div>
-      <p class="note">Version 14 · Cesium 1.138</p>
+      <p class="note">Version 15 · Cesium 1.138</p>
     </section>
   </div>
 </div>
@@ -1171,14 +1184,55 @@ else {
   }
 
   // ---------- Hubschrauber als Modell-Primitive ----------
+  // --- Rotoren eigener Modelle drehen (Knoten wie „MainRotor“/„TailRotor“) ---
+  const RE_MAIN = /(main|haupt).*rotor|rotor.*(main|haupt)|^rotor$|mainrotor|hauptrotor|blades?$/i;
+  const RE_TAIL = /(tail|heck|anti).*rotor|rotor.*(tail|heck)|fenestron|tailrotor|heckrotor/i;
+  async function glbInfo(blob) {
+    try {
+      const buf = await blob.arrayBuffer(), dv = new DataView(buf);
+      if (dv.getUint32(0, true) !== 0x46546C67) return null;
+      const len = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
+      const names = (j.nodes || []).map(n => n.name).filter(Boolean);
+      return { names, anims: (j.animations || []).length };
+    } catch (e) { return null; }
+  }
+  function rotorNodes(m) {
+    const info = m && m.info; if (!info) return { main: '', tail: '' };
+    const auto = re => info.names.find(n => re.test(n) && !(re === RE_MAIN && RE_TAIL.test(n))) || '';
+    return { main: m.rotMain != null ? m.rotMain : auto(RE_MAIN), tail: m.rotTail != null ? m.rotTail : auto(RE_TAIL) };
+  }
+  function applySpin() {
+    st.spin = null;
+    const m = st.prim, mdl = st.models[st.slot];
+    if (!m || !m.ready || st.slot === 'std' || !mdl || !mdl.info) return;
+    const r = rotorNodes(mdl), list = [];
+    const add = (name, axis, rps) => { if (!name) return; const node = m.getNode(name); if (node) list.push({ node, axis, rps, orig: CB.Matrix4.clone(node.originalMatrix) }); };
+    // Cabri G2 dreht (von oben gesehen) im Uhrzeigersinn, Robinson R44 gegen den Uhrzeigersinn
+    add(r.main, 'y', st.slot === 'g2' ? -1.7 : 1.7);
+    add(r.tail, 'x', 7);
+    st.spin = list.length ? list : null;
+  }
+  const _rq = new CB.Matrix3(), _rq4 = new CB.Matrix4();
+  scene.preRender.addEventListener(() => {
+    if (!st.spin) return;
+    const t = performance.now() / 1000;
+    for (const s of st.spin) {
+      const ang = 2 * Math.PI * s.rps * t;
+      if (s.axis === 'y') CB.Matrix3.fromRotationY(ang, _rq); else if (s.axis === 'x') CB.Matrix3.fromRotationX(ang, _rq); else CB.Matrix3.fromRotationZ(ang, _rq);
+      CB.Matrix4.fromRotationTranslation(_rq, CB.Cartesian3.ZERO, _rq4);
+      s.node.matrix = CB.Matrix4.multiply(s.orig, _rq4, new CB.Matrix4());
+    }
+  });
+
   function ensureModel(mdl) {
-    if (st.modelSrc === mdl.url) { if (st.prim) st.prim.scale = mdl.scale || 1; return; }
+    if (st.modelSrc === mdl.url) { if (st.prim) st.prim.scale = mdl.scale || 1; applySpin(); return; }
+    st.spin = null;
     st.modelSrc = mdl.url;
     if (st.prim) { scene.primitives.remove(st.prim); st.prim = null; }
     CB.Model.fromGltfAsync({ url: mdl.url, minimumPixelSize: 54, maximumScale: 250, scale: mdl.scale || 1, cull: false, enableVerticalExaggeration: false }).then(m => {
       if (st.modelSrc !== mdl.url) { m.destroy(); return; }
-      st.prim = scene.primitives.add(m);
-      m.readyEvent.addEventListener(() => { try { m.activeAnimations.addAll({ loop: CB.ModelAnimationLoop.REPEAT }); } catch (e) {} });
+      st.prim = scene.primitives.add(m); m.show = st.cam !== 'pov';
+      m.readyEvent.addEventListener(() => { try { m.activeAnimations.addAll({ loop: CB.ModelAnimationLoop.REPEAT }); } catch (e) {} applySpin(); });
     }).catch(e => msg('Modell konnte nicht geladen werden: ' + fmtErr(e), true));
   }
   const _enu = new CB.Matrix4(), _rot = new CB.Matrix3(), _rm = new CB.Matrix4(), _sc = new CB.Matrix4(), _hpr = new CB.HeadingPitchRoll();
@@ -1266,16 +1320,28 @@ else {
     if (own) {
       $('mstat').textContent = m && m.url ? 'Eigenes Modell geladen (' + m.name + ').' : 'Noch kein Modell geladen. Bis dahin wird das Standardmodell gezeigt.';
       $('myaw').value = String(m ? m.yaw || 0 : 0); $('mscale').value = m ? m.scale || 1 : 1;
+      const info = m && m.info, wrap = $('mrotwrap');
+      wrap.hidden = !info;
+      if (info) {
+        const r = rotorNodes(m), opts = sel => ['<option value="">keiner</option>'].concat(info.names.map(n => '<option></option>')).join('');
+        [['mrot', r.main], ['mtail', r.tail]].forEach(([id, val]) => {
+          const s = $(id); s.innerHTML = opts();
+          Array.from(s.options).slice(1).forEach((o, i) => { o.value = info.names[i]; o.textContent = info.names[i]; });
+          s.value = val || '';
+        });
+        $('mrotinfo').textContent = info.anims ? 'Das Modell bringt eine eigene Animation mit.' :
+          (r.main || r.tail ? 'Rotoren werden von der Seite gedreht' + (r.main ? ' – Hauptrotor: „' + r.main + '“' : '') + (r.tail ? ', Heckrotor: „' + r.tail + '“' : '') + '.' : 'Keine Rotor-Teile erkannt. Wähle sie oben aus, falls sie anders heißen.');
+      }
     }
   }
   async function restoreModels() {
     for (const s of ['r44', 'g2']) {
       const r = await DB.get('model-' + s);
-      if (r && r.blob) st.models[s] = { url: URL.createObjectURL(r.blob), name: r.name, yaw: r.yaw || 0, scale: r.scale || 1, blob: r.blob };
+      if (r && r.blob) st.models[s] = { url: URL.createObjectURL(r.blob), name: r.name, yaw: r.yaw || 0, scale: r.scale || 1, blob: r.blob, rotMain: r.rotMain, rotTail: r.rotTail, info: await glbInfo(r.blob) };
     }
     modelUi(); if (st.slot !== 'std' && st.models[st.slot]) rebuild();
   }
-  function saveModelMeta() { const m = st.models[st.slot]; if (m) DB.set('model-' + st.slot, { blob: m.blob, name: m.name, yaw: m.yaw, scale: m.scale }); }
+  function saveModelMeta() { const m = st.models[st.slot]; if (m) DB.set('model-' + st.slot, { blob: m.blob, name: m.name, yaw: m.yaw, scale: m.scale, rotMain: m.rotMain, rotTail: m.rotTail }); }
 
   function legs() {
     const S = st.S, sel = $('legs');
@@ -1343,12 +1409,53 @@ else {
   });
   st.chase = 95;
 
+  // ---------- Cockpit-Sicht (POV) ----------
+  st.povRoll = ls('povroll') !== '0'; st.povLook = { h: 0, p: 0 };
+  const FOV0 = scene.camera.frustum.fov, NEAR0 = scene.camera.frustum.near;
+  function povPose() {
+    const S = st.S; if (!S || !st.H) return null;
+    const ms = CB.JulianDate.toDate(viewer.clock.currentTime).getTime(), f = Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
+    const a = Math.floor(f), b = Math.min(S.n - 1, a + 1), u = f - a, L = arr => arr[a] + (arr[b] - arr[a]) * u;
+    const hdg = L(S.hdg), pitch = L(S.pitch), roll = L(S.roll);
+    // Augpunkt: ca. 1,3 m über den Kufen, 0,9 m vor dem Mast
+    const base = CB.Cartesian3.fromDegrees(L(S.lon), L(S.lat), L(st.H));
+    const enu = CB.Transforms.eastNorthUpToFixedFrame(base);
+    const fwd = 0.9, up = 1.3;
+    const off = new CB.Cartesian3(Math.sin(hdg) * fwd, Math.cos(hdg) * fwd, up);
+    const pos = CB.Matrix4.multiplyByPoint(enu, off, new CB.Cartesian3());
+    return { pos, heading: hdg + st.povLook.h, pitch: pitch * 0.8 - 0.14 + st.povLook.p, roll: st.povRoll ? roll * 0.85 : 0 };
+  }
+  scene.preRender.addEventListener(() => {
+    if (st.cam !== 'pov') return;
+    const P = povPose(); if (!P) return;
+    scene.camera.setView({ destination: P.pos, orientation: { heading: P.heading, pitch: P.pitch, roll: P.roll } });
+  });
+  // Umsehen per Ziehen, Doppeltipp = wieder nach vorne
+  (() => {
+    let drag = null;
+    const cv = scene.canvas;
+    cv.addEventListener('pointerdown', e => { if (st.cam === 'pov') drag = { x: e.clientX, y: e.clientY, h: st.povLook.h, p: st.povLook.p }; });
+    window.addEventListener('pointermove', e => {
+      if (!drag || st.cam !== 'pov') return;
+      const k = 1.6 / Math.max(300, cv.clientWidth);
+      st.povLook.h = Math.max(-2.6, Math.min(2.6, drag.h - (e.clientX - drag.x) * k * 1.4));
+      st.povLook.p = Math.max(-1.1, Math.min(0.6, drag.p + (e.clientY - drag.y) * k));
+    });
+    window.addEventListener('pointerup', () => { drag = null; });
+    cv.addEventListener('dblclick', () => { if (st.cam === 'pov') st.povLook = { h: 0, p: 0 }; });
+  })();
+
   function setCam(m) {
     st.cam = m;
+    const pov = m === 'pov';
+    if (st.prim) st.prim.show = !pov;
+    scene.camera.frustum.fov = pov ? 1.25 : FOV0;
+    scene.camera.frustum.near = pov ? 0.3 : NEAR0;
+    if (pov) st.povLook = { h: 0, p: 0 };
     document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === m));
     viewer.trackedEntity = undefined;
     scene.camera.lookAtTransform(CB.Matrix4.IDENTITY);
-    scene.screenSpaceCameraController.enableInputs = m !== 'chase';
+    scene.screenSpaceCameraController.enableInputs = m !== 'chase' && m !== 'pov';
     $('zoom').hidden = m !== 'chase';
     if (m === 'follow' && st.mark) viewer.trackedEntity = st.mark;
     if (m === 'overview' && st.bs) scene.camera.flyToBoundingSphere(st.bs, { duration: 1.2, offset: new CB.HeadingPitchRange(0, -0.75, st.bs.radius * 4) });
@@ -1390,6 +1497,8 @@ else {
   $('exag').oninput = e => { $('exagv').textContent = (+e.target.value).toFixed(1).replace('.', ',') + '×'; };
   $('exag').onchange = e => { st.k = +e.target.value; ls('exag', String(st.k)); scene.verticalExaggeration = st.k; setContour(); status(); rebuild(); };
   $('og3d').onchange = e => { st.g3d = e.target.checked; ls('g3d', st.g3d ? '1' : '0'); setPhoto(); };
+  $('opovroll').checked = st.povRoll;
+  $('opovroll').onchange = e => { st.povRoll = e.target.checked; ls('povroll', st.povRoll ? '1' : '0'); };
   $('res').value = st.res;
   $('res').onchange = e => { st.res = e.target.value; ls('res', st.res); applyRes(); };
   $('win').value = st.winV; if ($('win').value !== st.winV) { setWin('0'); $('win').value = '0'; }
@@ -1417,9 +1526,13 @@ else {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!/\.glb$/i.test(f.name)) { msg('Bitte eine .glb-Datei wählen (glTF als eine Datei).', true); return; }
     const old = st.models[st.slot]; if (old && old.url) URL.revokeObjectURL(old.url);
-    st.models[st.slot] = { url: URL.createObjectURL(f), name: f.name, yaw: old ? old.yaw : 0, scale: old ? old.scale : 1, blob: f };
-    saveModelMeta(); modelUi(); rebuild();
+    const slot = st.slot;
+    st.models[slot] = { url: URL.createObjectURL(f), name: f.name, yaw: old ? old.yaw : 0, scale: old ? old.scale : 1, blob: f };
+    glbInfo(f).then(info => { if (st.models[slot]) st.models[slot].info = info; saveModelMeta(); modelUi(); rebuild(); });
   };
+  [['mrot', 'rotMain'], ['mtail', 'rotTail']].forEach(([id, key]) => {
+    $(id).onchange = e => { const m = st.models[st.slot]; if (!m) return; m[key] = e.target.value; saveModelMeta(); modelUi(); applySpin(); };
+  });
   $('myaw').onchange = e => { const m = st.models[st.slot]; if (!m) return; m.yaw = +e.target.value; saveModelMeta(); rebuild(); };
   $('mscale').onchange = e => { const m = st.models[st.slot]; if (!m) return; m.scale = Math.max(0.01, +e.target.value || 1); saveModelMeta(); rebuild(); };
   $('mdel').onclick = () => { const m = st.models[st.slot]; if (m && m.url) URL.revokeObjectURL(m.url); delete st.models[st.slot]; DB.del('model-' + st.slot); modelUi(); rebuild(); };
