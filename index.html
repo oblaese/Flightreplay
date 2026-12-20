@@ -279,7 +279,14 @@ body.clean #bclean{color:var(--am)}
       </div>
       <div class="grp">
         <h3>Cockpit-Sicht</h3>
+        <label class="opt"><span>Im Modell sitzen<small>zeigt Panel, Kanzel und Rotor – nur mit eigenem Modell mit Innenraum</small></span><input id="opovin" type="checkbox" checked></label>
         <label class="opt"><span>Querneigung mitdrehen<small>aus = Horizont bleibt gerade, angenehmer bei Reiseübelkeit</small></span><input id="opovroll" type="checkbox" checked></label>
+        <div id="eyewrap" hidden>
+          <div class="rng-h"><span>Kopfposition vor/zurück</span><b id="eyezv">0 cm</b></div><input id="eyez" class="rng" type="range" min="-60" max="60" step="2" value="0" aria-label="Kopfposition vor oder zurück">
+          <div class="rng-h"><span>Kopfposition hoch/runter</span><b id="eyeyv">0 cm</b></div><input id="eyey" class="rng" type="range" min="-50" max="50" step="2" value="0" aria-label="Kopfposition hoch oder runter">
+          <div class="rng-h"><span>Kopfposition links/rechts</span><b id="eyexv">0 cm</b></div><input id="eyex" class="rng" type="range" min="-80" max="80" step="2" value="0" aria-label="Kopfposition links oder rechts">
+          <div class="btns"><button id="eyereset">Kopfposition zurücksetzen</button></div>
+        </div>
         <p>In der Cockpit-Sicht kannst du dich durch Ziehen umsehen; Doppeltipp schaut wieder nach vorne. Die Fluglage ist aus den ADS-B-Daten geschätzt.</p>
       </div>
       <div class="grp">
@@ -339,7 +346,7 @@ body.clean #bclean{color:var(--am)}
         <h3>Bedienung</h3>
         <p>Flugstreifen, Instrumente und die Leiste unten lassen sich antippen bzw. mit dem Pfeil verkleinern. Das Auge oben rechts blendet alles aus – am Rechner auch mit der Taste H, Abspielen mit der Leertaste.</p>
       </div>
-      <p class="note">Version 15 · Cesium 1.138</p>
+      <p class="note">Version 16 · Cesium 1.138</p>
     </section>
   </div>
 </div>
@@ -1231,7 +1238,8 @@ else {
     if (st.prim) { scene.primitives.remove(st.prim); st.prim = null; }
     CB.Model.fromGltfAsync({ url: mdl.url, minimumPixelSize: 54, maximumScale: 250, scale: mdl.scale || 1, cull: false, enableVerticalExaggeration: false }).then(m => {
       if (st.modelSrc !== mdl.url) { m.destroy(); return; }
-      st.prim = scene.primitives.add(m); m.show = st.cam !== 'pov';
+      st.prim = scene.primitives.add(m); m.show = st.cam !== 'pov' || !!povInside();
+      if (st.cam === 'pov') scene.camera.frustum.near = povInside() ? 0.03 : 0.3;
       m.readyEvent.addEventListener(() => { try { m.activeAnimations.addAll({ loop: CB.ModelAnimationLoop.REPEAT }); } catch (e) {} applySpin(); });
     }).catch(e => msg('Modell konnte nicht geladen werden: ' + fmtErr(e), true));
   }
@@ -1410,19 +1418,30 @@ else {
   st.chase = 95;
 
   // ---------- Cockpit-Sicht (POV) ----------
-  st.povRoll = ls('povroll') !== '0'; st.povLook = { h: 0, p: 0 };
+  st.povRoll = ls('povroll') !== '0'; st.povLook = { h: 0, p: 0 }; st.povIn = ls('povin') !== '0';
+  // Augpunkt im Modell (glTF-Koordinaten: x = links, y = oben, z = vorne; Meter). Pilot sitzt rechts.
+  const EYE_DEF = { g2: { x: -0.31, y: 0.93, z: 0.02 }, r44: { x: -0.32, y: 1.05, z: 0.5 } };
+  function eyeOf(slot) { try { const e = JSON.parse(ls('eye-' + slot) || 'null'); if (e) return e; } catch (e) {} return Object.assign({}, EYE_DEF[slot] || { x: -0.3, y: 1.0, z: 0.4 }); }
+  const povInside = () => st.povIn && st.slot !== 'std' && st.models[st.slot] && st.models[st.slot].url && st.prim;
   const FOV0 = scene.camera.frustum.fov, NEAR0 = scene.camera.frustum.near;
   function povPose() {
     const S = st.S; if (!S || !st.H) return null;
     const ms = CB.JulianDate.toDate(viewer.clock.currentTime).getTime(), f = Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
     const a = Math.floor(f), b = Math.min(S.n - 1, a + 1), u = f - a, L = arr => arr[a] + (arr[b] - arr[a]) * u;
     const hdg = L(S.hdg), pitch = L(S.pitch), roll = L(S.roll);
-    // Augpunkt: ca. 1,3 m über den Kufen, 0,9 m vor dem Mast
+    let pos;
+    if (povInside()) {
+      // im Modell sitzen: Augpunkt mit der Modellmatrix mitführen (glTF x/y/z -> Cesium vorne/links/oben)
+      const e = eyeOf(st.slot), sc = st.prim.scale || 1;
+      pos = CB.Matrix4.multiplyByPoint(st.prim.modelMatrix, new CB.Cartesian3(e.z * sc, e.x * sc, e.y * sc), new CB.Cartesian3());
+      return { pos, heading: hdg + st.povLook.h, pitch: pitch - 0.24 + st.povLook.p, roll: st.povRoll ? roll : 0 };
+    }
+    // ohne Innenraum: ca. 1,3 m über den Kufen, 0,9 m vor dem Mast
     const base = CB.Cartesian3.fromDegrees(L(S.lon), L(S.lat), L(st.H));
     const enu = CB.Transforms.eastNorthUpToFixedFrame(base);
     const fwd = 0.9, up = 1.3;
     const off = new CB.Cartesian3(Math.sin(hdg) * fwd, Math.cos(hdg) * fwd, up);
-    const pos = CB.Matrix4.multiplyByPoint(enu, off, new CB.Cartesian3());
+    pos = CB.Matrix4.multiplyByPoint(enu, off, new CB.Cartesian3());
     return { pos, heading: hdg + st.povLook.h, pitch: pitch * 0.8 - 0.14 + st.povLook.p, roll: st.povRoll ? roll * 0.85 : 0 };
   }
   scene.preRender.addEventListener(() => {
@@ -1448,9 +1467,9 @@ else {
   function setCam(m) {
     st.cam = m;
     const pov = m === 'pov';
-    if (st.prim) st.prim.show = !pov;
+    if (st.prim) st.prim.show = !pov || !!povInside();
     scene.camera.frustum.fov = pov ? 1.25 : FOV0;
-    scene.camera.frustum.near = pov ? 0.3 : NEAR0;
+    scene.camera.frustum.near = pov ? (povInside() ? 0.03 : 0.3) : NEAR0;
     if (pov) st.povLook = { h: 0, p: 0 };
     document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === m));
     viewer.trackedEntity = undefined;
@@ -1497,6 +1516,18 @@ else {
   $('exag').oninput = e => { $('exagv').textContent = (+e.target.value).toFixed(1).replace('.', ',') + '×'; };
   $('exag').onchange = e => { st.k = +e.target.value; ls('exag', String(st.k)); scene.verticalExaggeration = st.k; setContour(); status(); rebuild(); };
   $('og3d').onchange = e => { st.g3d = e.target.checked; ls('g3d', st.g3d ? '1' : '0'); setPhoto(); };
+  $('opovin').checked = st.povIn;
+  $('opovin').onchange = e => { st.povIn = e.target.checked; ls('povin', st.povIn ? '1' : '0'); if (st.cam === 'pov') setCam('pov'); eyeUi(); };
+  function eyeUi() {
+    const own = st.slot !== 'std', e = eyeOf(st.slot), d = EYE_DEF[st.slot] || e;
+    $('eyewrap').hidden = !own || !st.povIn;
+    [['eyez', 'z'], ['eyey', 'y'], ['eyex', 'x']].forEach(([id, k]) => { $(id).value = Math.round((e[k] - d[k]) * 100); $(id + 'v').textContent = (Math.round((e[k] - d[k]) * 100) > 0 ? '+' : '') + Math.round((e[k] - d[k]) * 100) + ' cm'; });
+  }
+  [['eyez', 'z'], ['eyey', 'y'], ['eyex', 'x']].forEach(([id, k]) => {
+    $(id).oninput = ev => { const e = eyeOf(st.slot), d = EYE_DEF[st.slot] || e; e[k] = d[k] + ev.target.value / 100; ls('eye-' + st.slot, JSON.stringify(e)); eyeUi(); };
+  });
+  $('eyereset').onclick = () => { ls('eye-' + st.slot, null); eyeUi(); };
+  eyeUi();
   $('opovroll').checked = st.povRoll;
   $('opovroll').onchange = e => { st.povRoll = e.target.checked; ls('povroll', st.povRoll ? '1' : '0'); };
   $('res').value = st.res;
@@ -1521,7 +1552,7 @@ else {
       try { st.asp = Airspace.parse(txt); st.aspSrc = 'site'; drawAirspace(); st.lastIdx = -1; ui(); } catch (e) { console.warn('airspace.geojson:', e); }
     }).catch(() => {});
   }
-  $('mslot').onchange = e => { st.slot = e.target.value; ls('slot', st.slot); modelUi(); rebuild(); };
+  $('mslot').onchange = e => { st.slot = e.target.value; ls('slot', st.slot); modelUi(); rebuild(); eyeUi(); if (st.cam === 'pov') setCam('pov'); };
   $('mfile').onchange = e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!/\.glb$/i.test(f.name)) { msg('Bitte eine .glb-Datei wählen (glTF als eine Datei).', true); return; }
