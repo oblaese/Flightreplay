@@ -1,1868 +1,681 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a1216">
-<!-- Volle Seitenadresse als Referer senden: nötig für Cesium-ion-Tokens mit „Allowed URLs“ inkl. Pfad -->
-<meta name="referrer" content="no-referrer-when-downgrade">
-<title>Flug-Replay 3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
-<style>
-/* VOICE: ruhig, präzise – Glascockpit bei Nacht
-   IDEA: Flugstreifen (ATC Flight Strip) als Kopf, Instrumentenfenster für Werte, Konsole als Bedienleiste
-   PICTURE: 3D-Karte mit Flugspur; Startseite mit gezeichneter Flugroute
-   COLOUR+TYPE: Nachtblau #0a1216, Amber #ffb020 (Bedienung, Heli), Cyan #5ad1ff (Spur), Grün #3ddc84 (Status); Barlow / Barlow Semi Condensed
-   LAYOUT: Vollbild-Karte, oben Streifen + Instrumente, unten Konsole, Einstellungen als Seitenpanel/Bottom-Sheet mit Reitern */
-:root{--bg:#0a1216;--p1:rgba(26,38,46,.92);--p2:rgba(11,18,23,.92);--edge:rgba(255,255,255,.09);--line:rgba(255,255,255,.08);--ink:#eef4f6;--dim:#93a7b0;--mute:#6f8590;--cy:#5ad1ff;--am:#ffb020;--gn:#3ddc84;--rd:#ff6b5a;--well:rgba(0,0,0,.32);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--cond:'Barlow Semi Condensed',Barlow,system-ui,sans-serif}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-#map{position:fixed;inset:0}
-.cesium-viewer-bottom{bottom:calc(150px + var(--sb))!important;left:10px!important}
-body.dock-mini .cesium-viewer-bottom{bottom:calc(70px + var(--sb))!important}body.clean .cesium-viewer-bottom{bottom:calc(8px + var(--sb))!important}
-.cesium-widget-credits{font-size:10px!important;opacity:.6}
-body.g3d .cesium-widget-credits{opacity:1}
-button,select,input{font:inherit;color:inherit}
-.pnl{background:linear-gradient(180deg,var(--p1),var(--p2));backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--edge);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06)}
-button:focus-visible,select:focus-visible,input:focus-visible,label:focus-within>.sw{outline:2px solid var(--cy);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body class="noflight">
-<div id="map"></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1216" />
+    <!-- Cesium-Tokens mit „Allowed URLs“ prüfen die volle Seitenadresse, nicht nur die Domain. -->
+    <meta name="referrer" content="no-referrer-when-downgrade" />
+    <title>Flug-Replay 3D</title>
 
-<style>
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;font-size:17px;color:var(--dim)}
-#top{position:fixed;top:calc(10px + var(--st));left:10px;right:10px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;z-index:5;pointer-events:none}
-#top>*,#row>*{pointer-events:auto}
-#row{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;width:100%;pointer-events:none}
-/* Flugstreifen */
-#head{position:relative;flex:0 1 380px;padding:7px 12px 8px 19px;overflow:hidden;cursor:pointer}
-#head::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--am)}
-#head::after{content:"";position:absolute;left:6px;top:0;bottom:0;width:1px;background:rgba(0,0,0,.4)}
-#title{font:700 19px/1.05 var(--cond)}
-#sub{color:var(--dim);font-size:12.5px;margin-top:1px}
-#tbadge{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:11.5px;color:var(--dim)}
-#tbadge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute);box-shadow:0 0 0 3px rgba(255,255,255,.05)}
-#tbadge.on{color:#bff3d6}#tbadge.on::before{background:var(--gn);box-shadow:0 0 8px rgba(61,220,132,.7)}
-#legs{margin-top:7px;width:100%;background:var(--well);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:14px}
-#legs option{color:#111}
-/* Werkzeug-Cluster */
-#tools{display:flex;align-items:center;padding:2px;margin-left:auto}
-.ib{width:40px;height:40px;display:grid;place-items:center;cursor:pointer;padding:0;border:0;background:none;border-radius:12px;color:var(--ink)}
-.ib:hover{background:rgba(255,255,255,.07)}
-.ib+.ib{position:relative}.ib+.ib::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:var(--line)}
-.ib svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-label.ib input{display:none}
-/* Instrumente */
-#hud{display:grid;grid-template-columns:repeat(5,auto);gap:4px;padding:4px;cursor:pointer}
-#hud>div{background:var(--well);border-radius:9px;padding:3px 8px 4px;box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
-#hud b{display:block;font:600 19px/1.05 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap;color:#f3fbff}
-#hud span{font-size:10.5px;color:var(--dim);white-space:nowrap}
-#hud>div:first-child b{color:var(--am)}
-#asp{max-width:100%;padding:7px 12px 7px 14px;font-size:13.5px;font-weight:600;border-color:rgba(255,77,109,.55);position:relative}
-#asp::before{content:"Luftraum ";color:#ff9aac;font-weight:500}
-#asp[hidden]{display:none}
-#msg{max-width:520px;padding:10px 14px;border-radius:12px;background:var(--p1);display:none}
-#msg.show{display:block}#msg.err{border:1px solid var(--rd);color:#ffd9d4}
-@media(max-width:420px){#hud b{font-size:17px}#hud>div{padding:3px 6px 4px}}
-</style>
-<div id="loading">3D-Karte wird geladen …</div>
-<div id="top"><div id="row">
-  <div id="head" class="pnl"><div id="title">Flug-Replay</div><div id="sub">Kein Flug geladen</div><div id="tbadge">Gelände aus</div><select id="legs" hidden aria-label="Flug wählen"></select></div>
-  <div id="tools" class="pnl">
-    <label class="ib" title="KML-Datei laden" aria-label="KML-Datei laden"><input id="file" type="file"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></label>
-    <button id="vid" class="ib" aria-label="Video exportieren" title="Video exportieren"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.2"/><path d="m15.5 10.5 5-3v9l-5-3z"/></svg></button>
-    <button id="bclean" class="ib" aria-label="Bedienelemente ausblenden" title="Bedienelemente ausblenden (H)"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.9 9.9 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.9 3.6M6.4 6.4C3.9 8.1 2.5 12 2.5 12S6 19 12 19c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
-    <button id="mplay" class="ib" aria-label="Abspielen / Pause" title="Abspielen / Pause (Leertaste)"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/><path class="pa" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/></svg></button>
-    <button id="gear" class="ib" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
-  </div>
-</div>
-<div id="hud" class="pnl">
-  <div><span>ALT ft MSL</span><b id="alt">–</b></div>
-  <div><span><span id="agl-l">über Platz</span> ft</span><b id="agl">–</b></div>
-  <div><span>GS kt</span><b id="gs">–</b></div>
-  <div><span>VS fpm</span><b id="vs">–</b></div>
-  <div><span>HDG °</span><b id="hdg">–</b></div>
-</div>
-<div id="asp" class="pnl" hidden></div>
-<div id="msg" role="status"></div>
-</div>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/Widgets/widgets.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/interface.css" />
+    <link rel="stylesheet" href="css/panels.css" />
+    <link rel="stylesheet" href="css/landing.css" />
 
-<style>
-/* Konsole */
-#dock{position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sb));max-width:640px;margin:0 auto;padding:8px 10px 9px;z-index:5}
-.tape{position:relative;height:28px;margin:0 30px 8px 0;border-radius:9px;background:var(--well);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);overflow:hidden}
-.tape::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 1px,transparent 1px 4.166%);mask:linear-gradient(180deg,#000 0 22%,transparent 22% 78%,#000 78%);-webkit-mask:linear-gradient(180deg,#000 0 22%,transparent 22% 78%,#000 78%)}
-#slider{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent no-repeat;cursor:pointer}
-#slider::-webkit-slider-thumb{-webkit-appearance:none;width:5px;height:28px;border-radius:3px;background:var(--am);box-shadow:0 0 10px rgba(255,176,32,.8)}
-#slider::-moz-range-thumb{width:5px;height:28px;border:0;border-radius:3px;background:var(--am);box-shadow:0 0 10px rgba(255,176,32,.8)}
-.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#play{width:44px;height:44px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#ffd27a,var(--am) 60%,#d98a00);color:#1b1205;display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 0 0 4px rgba(255,176,32,.16),0 6px 16px rgba(0,0,0,.4)}
-#play svg{width:19px;height:19px;fill:currentColor}#play .pa{display:none}#play.on .pl{display:none}#play.on .pa{display:block}
-#time{flex:1;line-height:1.1}#tl{font:600 22px var(--cond);font-variant-numeric:tabular-nums;letter-spacing:.01em}#tu{display:block;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
-.seg{display:flex;background:var(--well);border-radius:11px;padding:3px;box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
-.seg button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;padding:0 10px;height:34px;border-radius:8px;cursor:pointer;color:var(--dim);font-weight:600;white-space:nowrap}
-.seg button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.seg button.on{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.08));color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
-#cams{margin-top:8px}
-#cams .seg{flex:1}#cams .seg button{flex:1}
-#zoom{display:flex;gap:6px}#zoom[hidden]{display:none}
-#dmin{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--dim);display:grid;place-items:center;cursor:pointer}
-#dmin svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
-#dmin:hover{background:rgba(255,255,255,.07);color:var(--ink)}
-/* Konsole verkleinert: eine Zeile mit Play, Zeitleiste, Uhrzeit */
-body.dock-mini #dock{display:flex;align-items:center;gap:10px;padding:6px 40px 6px 8px;max-width:560px}
-body.dock-mini #dock .row{display:contents}
-body.dock-mini #dock .tape{order:1;flex:1;margin:0;height:24px}
-body.dock-mini #slider::-webkit-slider-thumb{height:24px}
-body.dock-mini #play{order:0;width:38px;height:38px;box-shadow:0 0 0 3px rgba(255,176,32,.14)}
-body.dock-mini #time{order:2;flex:none}body.dock-mini #tl{font-size:17px}body.dock-mini #tu{display:none}
-body.dock-mini #dock .seg,body.dock-mini #dock #cams,body.dock-mini #dock #zoom{display:none}
-body.dock-mini #dmin{top:50%;transform:translateY(-50%)}body.dock-mini #dmin svg{transform:rotate(180deg)}
-/* Flugstreifen verkleinert */
-body.head-mini #sub,body.head-mini #legs{display:none}
-body.head-mini #head{flex-basis:auto;padding-right:14px}
-body.head-mini #tbadge{font-size:0;gap:0;margin:0 0 0 8px;vertical-align:2px}
-body.head-mini #title{display:inline}
-/* Instrumente verkleinert: nur Höhe und Geschwindigkeit */
-body.hud-mini #hud>div:nth-child(2),body.hud-mini #hud>div:nth-child(4),body.hud-mini #hud>div:nth-child(5){display:none}
-body.hud-mini #hud{grid-template-columns:repeat(2,auto)}
-/* Alles ausgeblendet: nur Werkzeug-Cluster mit Mini-Play */
-#mplay{display:none}
-body.clean #head,body.clean #hud,body.clean #asp,body.clean #dock,body.clean #vid,body.clean #gear,body.clean label.ib{display:none!important}
-body.clean #mplay{display:grid}
-body.clean #bclean{color:var(--am)}
-#mplay .pa{display:none}body.playing #mplay .pl{display:none}body.playing #mplay .pa{display:block}
-/* Seitenleiste: große Bildschirme und Querformat – Instrumente senkrecht am linken Rand */
-@media (min-width:1100px),(orientation:landscape) and (max-height:560px){
-  #hud{grid-template-columns:auto!important;position:fixed;left:10px;top:calc(50% - 20px);transform:translateY(-50%)}
-  #hud>div{min-width:86px}
-  body.hud-mini #hud>div:nth-child(2),body.hud-mini #hud>div:nth-child(4),body.hud-mini #hud>div:nth-child(5){display:none}
-}
-@media (orientation:landscape) and (max-height:560px){
-  #top{top:calc(6px + var(--st))}#head{padding-top:5px;padding-bottom:5px}#sub{display:none}
-  #hud{top:calc(58px + var(--st))!important;transform:none!important;gap:3px;padding:3px}
-  #hud b{font-size:15px}#hud span{font-size:9.5px}#hud>div{min-width:70px;padding:1px 7px 2px}
-  #dock{bottom:calc(6px + var(--sb));max-width:780px}
-  body:not(.dock-mini) #dock{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 8px 7px}
-  body:not(.dock-mini) #dock .row{display:contents}
-  body:not(.dock-mini) #dock .tape{flex:1 0 100%;margin:0 30px 0 0;height:24px}
-  body:not(.dock-mini) #play{width:38px;height:38px}
-  body:not(.dock-mini) #tl{font-size:18px}body:not(.dock-mini) #tu{display:none}
-  body:not(.dock-mini) #cams{margin:0;flex:1}
-  body:not(.dock-mini) #cams .seg button svg{display:none}
-  .seg button{height:32px;padding:0 8px}
-  .cesium-viewer-bottom{bottom:calc(92px + var(--sb))!important}
-}
-#zoom button{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--well);font-size:22px;cursor:pointer}
-@media(min-width:2200px){#top,#dock,#sheet,#vsheet{zoom:1.45}}@media(min-width:3000px){#top,#dock,#sheet,#vsheet{zoom:1.9}}
-@media(max-width:420px){.seg button{padding:0 6px}#cams .seg button svg{display:none}}
-</style>
-<div id="dock" class="pnl">
-  <button id="dmin" aria-label="Leiste verkleinern" title="Leiste verkleinern"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-  <div class="tape"><input id="slider" type="range" min="0" max="1" value="0" aria-label="Zeitpunkt im Flug"></div>
-  <div class="row">
-    <button id="play" aria-label="Abspielen"><svg class="pl" viewBox="0 0 24 24"><path d="M7.5 4.8v14.4l12-7.2z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg></button>
-    <div id="time"><span id="tl">–</span><span id="tu"></span></div>
-    <div class="seg" role="group" aria-label="Geschwindigkeit">
-      <button data-sp="1" class="on">1×</button><button data-sp="5">5×</button><button data-sp="15">15×</button><button data-sp="60">60×</button>
-    </div>
-  </div>
-  <div id="cams" class="row">
-    <div class="seg" role="group" aria-label="Kamera">
-      <button data-cam="overview" class="on"><svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Übersicht</button>
-      <button data-cam="follow"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>Folgen</button>
-      <button data-cam="chase"><svg viewBox="0 0 24 24"><path d="M4 18 12 6l8 12"/><path d="M8 18h8"/></svg>Hinterher</button>
-      <button data-cam="pov"><svg viewBox="0 0 24 24"><path d="M3 16c2-5 5.5-8 9-8s7 3 9 8"/><path d="M3 16h18M12 8V5"/></svg>Cockpit</button>
-    </div>
-    <div id="zoom" hidden><button id="zin" aria-label="Näher">+</button><button id="zout" aria-label="Weiter weg">−</button></div>
-  </div>
-</div>
-
-<style>
-/* Einstellungen: Seitenpanel (breit) bzw. Bottom-Sheet (Handy) */
-.drawer{position:fixed;z-index:20;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(22,33,40,.97),rgba(10,16,20,.98));left:0;right:0;bottom:0;max-height:86vh;border-radius:20px 20px 0 0;padding-bottom:var(--sb)}
-.drawer[hidden]{display:none}
-@media(min-width:900px),(orientation:landscape) and (max-height:560px){.drawer{left:auto;right:10px;top:10px;bottom:10px;width:min(400px,60vw);max-height:none;border-radius:18px;padding-bottom:0}}
-.drawer{max-height:72vh}
-.shd{display:flex;align-items:center;gap:10px;padding:14px 14px 6px 20px}
-.shd h2{flex:1;margin:0;font:700 21px/1.1 var(--cond)}
-.grab{width:42px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin:8px auto 0}
-@media(min-width:900px),(orientation:landscape) and (max-height:560px){.grab{display:none}}
-.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--well);display:grid;place-items:center;cursor:pointer}
-.x svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.tabs{display:flex;gap:4px;padding:6px 12px 10px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
-.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:66px;padding:7px 8px 6px;border:0;border-radius:11px;background:none;color:var(--dim);font-size:12.5px;font-weight:600;cursor:pointer}
-.tabs button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tabs button[aria-selected=true]{background:rgba(255,176,32,.13);color:var(--am)}
-.panes{overflow:auto;padding:12px 14px 18px;flex:1}
-.pane[hidden]{display:none}
-.grp{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
-.grp h3{margin:0 0 8px;font:600 15px/1.2 Barlow,sans-serif;color:var(--ink)}
-.grp p,.note{margin:6px 0;color:var(--dim);font-size:13.5px}
-.grp a,.note a{color:var(--cy)}
-.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:4px 0;border-top:1px solid var(--line);cursor:pointer}
-.grp h3+.opt,.grp .opt:first-child{border-top:0}
-.opt>span{font-size:15px}.opt small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px}
-.opt input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.14);position:relative;cursor:pointer;transition:background .2s;margin:0}
-.opt input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#dfe7ea;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s}
-.opt input[type=checkbox]:checked{background:var(--am)}.opt input[type=checkbox]:checked::after{transform:translateX(18px);background:#fff}
-.field{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px}
-.inp{width:100%;font-size:16px;padding:10px 11px;border-radius:11px;border:1px solid var(--line);background:var(--well);color:var(--ink)}
-.inp option,.inp optgroup{color:#111}
-.rng-h{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:15px}.rng-h b{font:600 17px var(--cond);color:var(--am)}
-.rng{width:100%;accent-color:var(--am);height:30px;margin:2px 0}
-.btns{display:flex;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
-.btns button,.btnlink{display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.08);cursor:pointer;font-weight:600;text-decoration:none;color:var(--ink)}
-.btns .pri,.btnlink{background:var(--am);color:#1b1205;border:0}
-.fbtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:11px;background:var(--cy);color:#05202b;font-weight:700;cursor:pointer;margin:4px 0}.fbtn input{display:none}
-#tstat{font-size:13.5px;margin:0 0 10px;padding:9px 11px;border-radius:10px;background:rgba(90,209,255,.09);border-left:3px solid var(--cy)}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}.grid2 label{font-size:13px;color:var(--dim)}
-#asplist{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto;font-size:13.5px}
-#asplist li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
-#asplist i{width:12px;height:12px;border-radius:3px}#asplist span{color:var(--dim);white-space:nowrap;font-size:12.5px}
-#cfginfo{font-size:13px}
-</style>
-<div id="sheet" class="drawer pnl" hidden>
-  <div class="grab"></div>
-  <div class="shd"><h2>Einstellungen</h2><button id="close" class="x" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="map" aria-selected="true"><svg viewBox="0 0 24 24"><path d="m3 19 6-11 4 6 3-4 5 9z"/></svg>Karte</button>
-    <button role="tab" data-tab="view" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Anzeige</button>
-    <button role="tab" data-tab="model" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 8h18M12 8v3"/><path d="M6.5 14.5a5 3 0 0 0 10 0V13a5 2 0 0 0-10 0zM16.5 14h4.5"/><path d="M7 19h9"/></svg>Modell</button>
-    <button role="tab" data-tab="asp" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V7z"/></svg>Lufträume</button>
-    <button role="tab" data-tab="info" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Info</button>
-  </nav>
-  <div class="panes">
-    <section class="pane" data-pane="map">
-      <div class="grp">
-        <h3>3D-Gelände</h3>
-        <div id="tstat">–</div>
-        <p id="cfginfo" hidden></p>
-        <label class="field" for="token">Eigener Cesium-ion-Token (optional)</label>
-        <input id="token" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="Token einfügen">
-        <div class="btns"><button id="save" class="pri">Speichern &amp; laden</button><button id="clear">Entfernen</button></div>
-        <p>Kostenlos auf <a href="https://ion.cesium.com/signup" target="_blank" rel="noopener">ion.cesium.com</a>, unter „Access Tokens“. Ein hier eingetragener Token gilt nur in diesem Browser.</p>
-      </div>
-      <div class="grp">
-        <h3>Kartenmaterial</h3>
-        <label class="opt"><span>Fotorealistisch (Google 3D)<small>Städte, Gebäude und Wald in 3D – braucht deutlich mehr Daten und Leistung</small></span><input id="og3d" type="checkbox"></label>
-        <p id="g3dstat">Voraussetzung: „Google Photorealistic 3D Tiles“ ist in deinem Cesium-ion-Konto unter „My Assets“ hinzugefügt.</p>
-      </div>
-      <div class="grp">
-        <h3>Relief</h3>
-        <div class="rng-h"><span>Geländeüberhöhung</span><b id="exagv">1,5×</b></div>
-        <input id="exag" class="rng" type="range" min="1" max="3" step="0.5" value="1.5" aria-label="Geländeüberhöhung">
-        <label class="opt"><span>Höhenlinien<small>alle 50 m auf dem Gelände</small></span><input id="ocontour" type="checkbox"></label>
-      </div>
-      <div class="grp">
-        <h3>Höhe des Tracks</h3>
-        <div class="rng-h"><span>Höhenkorrektur</span><b id="offv">0 m</b></div>
-        <input id="off" class="rng" type="range" min="-60" max="60" step="1" value="0" aria-label="Höhenkorrektur in Metern">
-        <p>Nur nötig, wenn der Track sichtbar zu hoch oder zu tief liegt.</p>
-      </div>
-    </section>
-    <section class="pane" data-pane="view" hidden>
-      <div class="grp">
-        <h3>Flugspur</h3>
-        <select id="win" class="inp" aria-label="Flugspur"><option value="0">Ganze Spur</option>
-          <optgroup label="Nur hinter dem Heli"><option value="t30">Letzte 30 Sekunden</option><option value="t60">Letzte Minute</option><option value="t120">Letzte 2 Minuten</option><option value="t300">Letzte 5 Minuten</option><option value="t900">Letzte 15 Minuten</option></optgroup>
-          <optgroup label="Vor und hinter dem Heli"><option value="30">±30 Sekunden</option><option value="60">±1 Minute</option><option value="120">±2 Minuten</option><option value="300">±5 Minuten</option></optgroup></select>
-        <label class="opt" style="margin-top:6px"><span>Höhenvorhang<small>bzw. Bodenspur bei eingegrenzter Spur</small></span><input id="owall" type="checkbox" checked></label>
-        <label class="opt"><span>Lotlinie zum Boden</span><input id="oplumb" type="checkbox" checked></label>
-        <label class="opt"><span>Start- und Landemarken</span><input id="olabels" type="checkbox" checked></label>
-      </div>
-      <div class="grp">
-        <h3>Cockpit-Sicht</h3>
-        <label class="opt"><span>Im Modell sitzen<small>zeigt Panel, Kanzel und Rotor – nur mit eigenem Modell mit Innenraum</small></span><input id="opovin" type="checkbox" checked></label>
-        <label class="opt"><span>Querneigung mitdrehen<small>aus = Horizont bleibt gerade, angenehmer bei Reiseübelkeit</small></span><input id="opovroll" type="checkbox" checked></label>
-        <div id="eyewrap" hidden>
-          <div class="rng-h"><span>Kopfposition vor/zurück</span><b id="eyezv">0 cm</b></div><input id="eyez" class="rng" type="range" min="-60" max="60" step="2" value="0" aria-label="Kopfposition vor oder zurück">
-          <div class="rng-h"><span>Kopfposition hoch/runter</span><b id="eyeyv">0 cm</b></div><input id="eyey" class="rng" type="range" min="-50" max="50" step="2" value="0" aria-label="Kopfposition hoch oder runter">
-          <div class="rng-h"><span>Kopfposition links/rechts</span><b id="eyexv">0 cm</b></div><input id="eyex" class="rng" type="range" min="-80" max="80" step="2" value="0" aria-label="Kopfposition links oder rechts">
-          <div class="btns"><button id="eyereset">Kopfposition zurücksetzen</button></div>
-        </div>
-        <p>In der Cockpit-Sicht kannst du dich durch Ziehen umsehen; Doppeltipp schaut wieder nach vorne. Die Fluglage ist aus den ADS-B-Daten geschätzt.</p>
-      </div>
-      <div class="grp">
-        <h3>Bildqualität</h3>
-        <select id="res" class="inp" aria-label="Bildqualität"><option value="auto">Automatisch (empfohlen)</option><option value="sharp">Scharf – für starke Grafik</option><option value="fast">Leistung – für schwache Geräte</option></select>
-        <p id="resinfo"></p>
-      </div>
-    </section>
-    <section class="pane" data-pane="model" hidden>
-      <div class="grp">
-        <h3>Hubschrauber</h3>
-        <select id="mslot" class="inp" aria-label="Modell wählen"><option value="std">Standardmodell</option><option value="r44">Robinson R44 – eigene Datei</option><option value="g2">Cabri G2 – eigene Datei</option></select>
-        <div id="mown" hidden>
-          <p id="mstat"></p>
-          <label class="fbtn">GLB-Datei laden<input id="mfile" type="file" accept=".glb,model/gltf-binary"></label>
-          <div class="grid2">
-            <label>Nase zeigt<select id="myaw" class="inp"><option value="0">korrekt</option><option value="90">+90° drehen</option><option value="180">180° drehen</option><option value="270">−90° drehen</option></select></label>
-            <label>Skalierung<input id="mscale" class="inp" type="number" step="0.01" min="0.01" value="1"></label>
-          </div>
-          <div id="mrotwrap" hidden>
-            <div class="grid2">
-              <label>Hauptrotor<select id="mrot" class="inp"></select></label>
-              <label>Heckrotor<select id="mtail" class="inp"></select></label>
-            </div>
-            <p id="mrotinfo"></p>
-          </div>
-          <div class="btns"><button id="mdel">Modell entfernen</button></div>
-        </div>
-        <p>Eigene Modelle als einzelne .glb-Datei, an der du die Nutzungsrechte hast. Sie bleiben nur in diesem Browser gespeichert. Rotoren drehen sich, wenn sie im Modell als eigene Teile angelegt sind (z. B. „MainRotor“, „TailRotor“) oder das Modell eine Animation mitbringt.</p>
-      </div>
-    </section>
-    <section class="pane" data-pane="asp" hidden>
-      <div class="grp">
-        <h3>Anzeige</h3>
-        <label class="opt"><span>Lufträume anzeigen</span><input id="aspshow" type="checkbox" checked></label>
-        <label class="opt"><span>Weitere Lufträume<small>Klasse E/F/G und ohne Typ</small></span><input id="aspE" type="checkbox"></label>
-      </div>
-      <div class="grp">
-        <h3>Daten</h3>
-        <p id="aspstat" style="color:var(--ink)">Keine Luftraumdaten geladen.</p>
-        <label class="fbtn">GeoJSON laden<input id="aspfile" type="file" accept=".geojson,.json,application/json,application/geo+json"></label>
-        <div class="btns"><button id="aspdel">Eigene Daten löschen</button></div>
-        <ul id="asplist"></ul>
-      </div>
-      <p class="note">Daten von <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a> (CC BY-NC 4.0). Nur zur Veranschaulichung, nicht zur Flugvorbereitung. FL-Grenzen vereinfacht wie MSL, GND/AGL bezogen auf mittlere Geländehöhe.</p>
-    </section>
-    <section class="pane" data-pane="info" hidden>
-      <div class="grp">
-        <h3>So entstehen die Daten</h3>
-        <p>ADS-B liefert Position, Höhe in 25-ft-Stufen und die Richtung über Grund – nicht das echte Heading. Beim Schweben hält die Anzeige die letzte Richtung; Längs- und Querneigung sind aus Beschleunigung und Kurvenrate geschätzt. Lücken im Empfang werden überbrückt.</p>
-      </div>
-      <div class="grp">
-        <h3>Quellen</h3>
-        <p>Karte: Cesium · Luftbild: Esri, Maxar, Earthstar Geographics · Gelände: Cesium World Terrain · Fotorealistisch: Google (über Cesium ion) · Lufträume: openAIP</p>
-      </div>
-      <div class="grp">
-        <h3>Bedienung</h3>
-        <p>Flugstreifen, Instrumente und die Leiste unten lassen sich antippen bzw. mit dem Pfeil verkleinern. Das Auge oben rechts blendet alles aus – am Rechner auch mit der Taste H, Abspielen mit der Leertaste.</p>
-      </div>
-      <p class="note">Version 16 · Cesium 1.138</p>
-    </section>
-  </div>
-</div>
-
-<script>
-function fmtErr(e) {
-  try {
-    if (e == null) return 'unbekannter Fehler';
-    if (typeof e === 'string') return e;
-    if (e instanceof Error || e.message) return (e.name ? e.name + ': ' : '') + e.message + (e.stack ? ' | ' + String(e.stack).split('\n').slice(0, 3).join(' | ') : '');
-    if (typeof Event !== 'undefined' && e instanceof Event) { const t = e.target || {}; return 'Event ' + e.type + (t.src || t.url ? ' von ' + (t.src || t.url) : '') + (t.status ? ' Status ' + t.status : ''); }
-    if ('statusCode' in e || 'responseHeaders' in e || 'response' in e) return e.statusCode ? 'Server antwortet mit Status ' + e.statusCode + (e.statusCode === 401 ? ' (Token ungültig)' : e.statusCode === 403 ? ' (Token für diese Webadresse nicht freigegeben – „Allowed URLs“ in Cesium ion prüfen)' : '') : 'Netzwerkfehler: keine Verbindung (blockiert oder offline)';
-    return JSON.stringify(e).slice(0, 400);
-  } catch (x) { return String(e); }
-}
-function showErr(t) { const m = document.getElementById('msg'); if (!m) return; m.textContent = (m.textContent ? m.textContent + ' — ' : '') + t; m.className = 'err show'; }
-window.addEventListener('error', e => { if (e.target && e.target !== window && e.target.tagName) return; showErr('Fehler: ' + (e.error ? fmtErr(e.error) : (e.message || fmtErr(e))) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); }, true);
-window.addEventListener('unhandledrejection', e => showErr('Fehler (async): ' + fmtErr(e.reason)));
-</script>
-<style>
-#landing{position:fixed;inset:0;display:grid;place-items:center;z-index:8;padding:90px 16px 16px;background:radial-gradient(ellipse at 50% 40%,rgba(10,18,22,.35),rgba(10,18,22,.88));pointer-events:none}
-#landing[hidden]{display:none}
-#landing>div{pointer-events:auto;width:100%;max-width:460px;padding:0 0 22px;overflow:hidden;text-align:left}
-#landing .art{display:block;width:100%;height:auto;background:linear-gradient(180deg,#0f2029,#0b161c);border-bottom:1px solid var(--edge)}
-#landing .in{padding:18px 24px 0}
-#landing h1{margin:0 0 6px;font:700 clamp(32px,7vw,42px)/1.02 var(--cond)}
-#landing p{margin:8px 0;color:var(--dim);font-size:15px}
-#landing .big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;margin:16px 0 10px;border-radius:13px;background:radial-gradient(circle at 30% 20%,#ffd27a,var(--am) 55%,#e39300);color:#1b1205;font-weight:700;font-size:17px;cursor:pointer;box-shadow:0 8px 20px rgba(255,176,32,.25)}
-#landing .big input{display:none}#landing .big svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#llast{width:100%;min-height:48px;border-radius:13px;border:1px solid var(--line);background:var(--well);font-weight:600;cursor:pointer;padding:8px 12px}
-#lmsg{margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(255,107,90,.15);color:#ffd9d4;font-size:14px}
-.drophint{display:none}@media(hover:hover){.drophint{display:block}}
-body.dragging #landing>div{outline:2px dashed var(--am);outline-offset:6px}
-body.noflight #hud,body.noflight #dock,body.noflight #vid,body.noflight #asp,body.noflight #tbadge{display:none!important}
-@media(prefers-reduced-motion:no-preference){#landing .fly{animation:fly 7s ease-in-out infinite alternate}@keyframes fly{to{stroke-dashoffset:-60}}}
-</style>
-<div id="landing">
-  <div class="pnl">
-    <svg class="art" viewBox="0 0 460 170" aria-hidden="true">
-      <g fill="none" stroke="#5ad1ff" stroke-opacity=".16">
-        <path d="M-10 120c60-30 110-24 170-8s120 10 180-22 90-30 130-22"/><path d="M-10 140c60-26 120-18 180-4s130 6 190-24 80-26 110-18"/>
-        <path d="M-10 100c50-30 100-30 160-16s110 8 170-20 100-40 150-30"/><path d="M-10 80c40-24 90-30 150-20s100 0 160-26 110-34 170-26"/>
-      </g>
-      <path class="fly" d="M44 134c40-6 52-58 96-62s58 40 100 34 46-58 92-66 56 18 84 10" fill="none" stroke="#ffb020" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 10"/>
-      <circle cx="44" cy="134" r="6" fill="#ffb020"/><circle cx="416" cy="50" r="6" fill="none" stroke="#ffb020" stroke-width="3"/>
-      <g transform="translate(372 44) rotate(-12)" fill="#eef4f6">
-        <ellipse cx="0" cy="0" rx="15" ry="8"/><path d="M-12-2h-30l-4-5h-3l2 9 3 2h32z"/><rect x="-1.5" y="-13" width="3" height="6"/><rect x="-26" y="-15" width="52" height="2.4" rx="1.2"/>
-        <path d="M-8 9h18M-6 7v2M6 7v2" stroke="#eef4f6" stroke-width="2"/>
-      </g>
+    <script>
+      window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/";
+      function showStartError(text) {
+        document.addEventListener("DOMContentLoaded", () => (document.getElementById("loading").textContent = text));
+      }
+      if (location.protocol === "file:") {
+        showStartError(
+          "Bitte über eine Webadresse öffnen, z. B. GitHub Pages. Als lokale Datei blockiert der Browser die Karte.",
+        );
+      }
+    </script>
+    <!-- Eigene Einstellungen (Token, Luftraumdatei). Die Datei darf fehlen. -->
+    <script defer src="config.js"></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/Cesium.js"
+      onerror="showStartError('Cesium konnte nicht geladen werden. Bitte Internetverbindung prüfen.')"
+    ></script>
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body class="no-flight">
+    <!-- Icon-Vorrat, eingebunden über <use href="#icon-…"> -->
+    <svg hidden>
+      <symbol id="icon-upload" viewBox="0 0 24 24">
+        <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+      </symbol>
+      <symbol id="icon-video" viewBox="0 0 24 24">
+        <rect x="3" y="6.5" width="12.5" height="11" rx="2.2" />
+        <path d="m15.5 10.5 5-3v9l-5-3z" />
+      </symbol>
+      <symbol id="icon-hide-interface" viewBox="0 0 24 24">
+        <path
+          d="M3 3l18 18M10.6 5.1A9.9 9.9 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.9 3.6M6.4 6.4C3.9 8.1 2.5 12 2.5 12S6 19 12 19c1.6 0 3-.4 4.3-1"
+        />
+        <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+      </symbol>
+      <symbol id="icon-settings" viewBox="0 0 24 24">
+        <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+        <circle cx="16" cy="7" r="2.2" />
+        <circle cx="10" cy="17" r="2.2" />
+      </symbol>
+      <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24"><path d="M7.5 4.8v14.4l12-7.2z" /></symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /></symbol>
+      <symbol id="icon-overview" viewBox="0 0 24 24">
+        <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" />
+        <path d="M9 4v13.5M15 6.5V20" />
+      </symbol>
+      <symbol id="icon-follow" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+      </symbol>
+      <symbol id="icon-chase" viewBox="0 0 24 24">
+        <path d="M4 18 12 6l8 12" />
+        <path d="M8 18h8" />
+      </symbol>
+      <symbol id="icon-cockpit" viewBox="0 0 24 24">
+        <path d="M3 16c2-5 5.5-8 9-8s7 3 9 8" />
+        <path d="M3 16h18M12 8V5" />
+      </symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+      <symbol id="icon-terrain" viewBox="0 0 24 24"><path d="m3 19 6-11 4 6 3-4 5 9z" /></symbol>
+      <symbol id="icon-view" viewBox="0 0 24 24">
+        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="icon-helicopter" viewBox="0 0 24 24">
+        <path d="M3 8h18M12 8v3" />
+        <path d="M6.5 14.5a5 3 0 0 0 10 0V13a5 2 0 0 0-10 0zM16.5 14h4.5" />
+        <path d="M7 19h9" />
+      </symbol>
+      <symbol id="icon-airspace" viewBox="0 0 24 24">
+        <path d="M12 3 4 7v5c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V7z" />
+      </symbol>
+      <symbol id="icon-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v6M12 7.5v.5" />
+      </symbol>
     </svg>
-    <div class="in">
-      <h1>Flug-Replay 3D</h1>
-      <p>Lade die KML-Datei deines Flugs – die Karte spielt ihn mit Hubschrauber, Höhe und Geschwindigkeit in 3D ab und macht auf Wunsch ein Video daraus.</p>
-      <label class="big"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>KML-Datei auswählen<input id="lfile" type="file"></label>
-      <button id="llast" hidden></button>
-      <p class="drophint">Oder die Datei einfach hierher ziehen.</p>
-      <p style="font-size:13.5px">Benötigt wird ein Track mit Zeitstempeln (gx:Track), wie ihn der ADS-B-Viewer als KML exportiert. Die Datei bleibt auf deinem Gerät.</p>
-      <p id="lmsg" hidden></p>
-    </div>
-  </div>
-</div>
 
-<style>
-#vsheet .panes{padding-top:6px}
-#vprogwrap{height:10px;border-radius:5px;background:var(--well);overflow:hidden;margin:12px 0 8px}#vbar{height:100%;width:0;background:linear-gradient(90deg,#e39300,var(--am));box-shadow:0 0 10px rgba(255,176,32,.6)}
-#vtxt{font-size:14px;font-variant-numeric:tabular-nums}
-#vvideo{width:100%;border-radius:12px;background:#000;margin:4px 0 8px;max-height:46vh}
-#vmsg{font-size:14px;margin:0 0 10px;padding:9px 11px;border-radius:10px;background:rgba(90,209,255,.09)}#vmsg.verr{background:rgba(255,107,90,.15);color:#ffd9d4}
-body.exporting #top,body.exporting #dock,body.exporting #sheet,body.exporting .cesium-viewer-bottom{display:none!important}
-</style>
-<div id="vsheet" class="drawer pnl" hidden>
-  <div class="grab"></div>
-  <div class="shd"><h2>Video exportieren</h2><button id="vclose" class="x" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="panes">
-    <p id="vmsg" hidden></p>
-    <div id="vform">
-      <div class="grp">
-        <h3>Ablauf</h3>
-        <p>Übersicht → Anflug hinter den Hubschrauber → Begleitung vom Abheben bis zur Landung → zurück in die Übersicht. Kameraabstand und Zeitraffer passen sich der Videolänge an.</p>
-      </div>
-      <div class="grp">
-        <h3>Format</h3>
-        <div class="grid2">
-          <label>Bildformat<select id="vfmt" class="inp"><option value="1920x1080">Quer 1920×1080</option><option value="1280x720">Quer 1280×720</option><option value="1080x1920">Hoch 1080×1920</option><option value="1080x1080">Quadrat 1080²</option></select></label>
-          <label>Länge<select id="vlen" class="inp"><option value="30">30 Sekunden</option><option value="45" selected>45 Sekunden</option><option value="60">1 Minute</option><option value="90">90 Sekunden</option><option value="120">2 Minuten</option></select></label>
+    <div id="map"></div>
+
+    <div id="loading">3D-Karte wird geladen …</div>
+
+    <!-- Kopfzeile mit Flugstreifen, Werkzeugen und Instrumenten -->
+    <div id="top-bar">
+      <div id="top-row">
+        <div id="flight-strip" class="panel">
+          <div id="flight-title">Flug-Replay</div>
+          <div id="flight-subtitle">Kein Flug geladen</div>
+          <div id="terrain-badge">Gelände aus</div>
+          <select id="flight-select" hidden aria-label="Flug wählen"></select>
         </div>
-        <label class="opt"><span>Flugwerte einblenden<small>Höhe, Geschwindigkeit, Uhrzeit</small></span><input id="vhud" type="checkbox" checked></label>
+        <div id="toolbar" class="panel">
+          <label class="tool-button" title="KML-Datei laden" aria-label="KML-Datei laden">
+            <input id="toolbar-file" type="file" />
+            <svg class="icon"><use href="#icon-upload" /></svg>
+          </label>
+          <button id="open-export" class="tool-button" aria-label="Video exportieren" title="Video exportieren">
+            <svg class="icon"><use href="#icon-video" /></svg>
+          </button>
+          <button
+            id="toggle-interface"
+            class="tool-button"
+            aria-label="Bedienelemente ausblenden"
+            title="Bedienelemente ausblenden (H)"
+          >
+            <svg class="icon"><use href="#icon-hide-interface" /></svg>
+          </button>
+          <button
+            id="mini-play"
+            class="tool-button"
+            aria-label="Abspielen / Pause"
+            title="Abspielen / Pause (Leertaste)"
+          >
+            <svg class="icon icon-play"><use href="#icon-play" /></svg
+            ><svg class="icon icon-pause"><use href="#icon-pause" /></svg>
+          </button>
+          <button id="open-settings" class="tool-button" aria-label="Einstellungen" title="Einstellungen">
+            <svg class="icon"><use href="#icon-settings" /></svg>
+          </button>
+        </div>
       </div>
-      <p class="note">Bei mehreren Flügen wird der oben ausgewählte verwendet. Spur, Lufträume und Gelände erscheinen wie gerade eingestellt. Das Video wird Bild für Bild auf deinem Gerät berechnet.</p>
-      <div class="btns"><button id="vstart" class="pri">Video erstellen</button></div>
+      <div id="instruments" class="panel">
+        <div>
+          <span>ALT ft MSL</span>
+          <b id="value-altitude">–</b>
+        </div>
+        <div>
+          <span>
+            <span id="label-agl">über Platz</span>
+            ft
+          </span>
+          <b id="value-agl">–</b>
+        </div>
+        <div>
+          <span>GS kt</span>
+          <b id="value-speed">–</b>
+        </div>
+        <div>
+          <span>VS fpm</span>
+          <b id="value-climb">–</b>
+        </div>
+        <div>
+          <span>HDG °</span>
+          <b id="value-heading">–</b>
+        </div>
+      </div>
+      <div id="airspace-now" class="panel" hidden></div>
+      <div id="message" role="status" hidden></div>
     </div>
-    <div id="vrun" hidden>
-      <div class="grp">
-        <h3>Video wird berechnet …</h3>
-        <div id="vprogwrap"><div id="vbar"></div></div>
-        <div id="vtxt">Vorbereitung …</div>
-        <p>Bitte die Seite geöffnet lassen und das Gerät nicht sperren.</p>
-        <div class="btns"><button id="vcancel">Abbrechen</button></div>
+
+    <!-- Wiedergabe und Kamera -->
+    <div id="controls" class="panel">
+      <button id="toggle-controls" aria-label="Leiste verkleinern" title="Leiste verkleinern">
+        <svg class="icon"><use href="#icon-chevron-down" /></svg>
+      </button>
+      <div class="timeline-track">
+        <input id="timeline" type="range" min="0" max="1" value="0" aria-label="Zeitpunkt im Flug" />
+      </div>
+      <div class="control-row">
+        <button id="play" aria-label="Abspielen">
+          <svg class="icon icon-play"><use href="#icon-play" /></svg
+          ><svg class="icon icon-pause"><use href="#icon-pause" /></svg>
+        </button>
+        <div id="clock">
+          <span id="time-local">–</span>
+          <span id="time-utc"></span>
+        </div>
+        <div class="segmented" role="group" aria-label="Geschwindigkeit">
+          <button data-speed="1" class="active">1×</button>
+          <button data-speed="5">5×</button>
+          <button data-speed="15">15×</button>
+          <button data-speed="60">60×</button>
+        </div>
+      </div>
+      <div id="camera-row" class="control-row">
+        <div class="segmented" role="group" aria-label="Kamera">
+          <button data-camera="overview" class="active">
+            <svg class="icon"><use href="#icon-overview" /></svg>
+            Übersicht
+          </button>
+          <button data-camera="follow">
+            <svg class="icon"><use href="#icon-follow" /></svg>
+            Folgen
+          </button>
+          <button data-camera="chase">
+            <svg class="icon"><use href="#icon-chase" /></svg>
+            Hinterher
+          </button>
+          <button data-camera="cockpit">
+            <svg class="icon"><use href="#icon-cockpit" /></svg>
+            Cockpit
+          </button>
+        </div>
+        <div id="chase-zoom" hidden>
+          <button id="zoom-in" aria-label="Näher">+</button>
+          <button id="zoom-out" aria-label="Weiter weg">−</button>
+        </div>
       </div>
     </div>
-    <div id="vres" hidden>
-      <video id="vvideo" controls playsinline></video>
-      <p id="vinfo" class="note"></p>
-      <div class="btns"><a id="vdl" class="btnlink" href="#">Speichern</a><button id="vshare" hidden>Teilen</button><button id="vagain">Neues Video</button></div>
+
+    <div id="settings" class="drawer panel" hidden>
+      <div class="drawer-handle"></div>
+      <div class="drawer-header">
+        <h2>Einstellungen</h2>
+        <button id="close-settings" class="close-button" aria-label="Schließen">
+          <svg class="icon"><use href="#icon-close" /></svg>
+        </button>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="map" aria-selected="true">
+          <svg class="icon"><use href="#icon-terrain" /></svg>
+          Karte
+        </button>
+        <button role="tab" data-tab="view" aria-selected="false">
+          <svg class="icon"><use href="#icon-view" /></svg>
+          Anzeige
+        </button>
+        <button role="tab" data-tab="model" aria-selected="false">
+          <svg class="icon"><use href="#icon-helicopter" /></svg>
+          Modell
+        </button>
+        <button role="tab" data-tab="airspace" aria-selected="false">
+          <svg class="icon"><use href="#icon-airspace" /></svg>
+          Lufträume
+        </button>
+        <button role="tab" data-tab="info" aria-selected="false">
+          <svg class="icon"><use href="#icon-info" /></svg>
+          Info
+        </button>
+      </nav>
+      <div class="drawer-body">
+        <section class="tab-pane" data-pane="map">
+          <div class="group">
+            <h3>3D-Gelände</h3>
+            <div id="terrain-status">–</div>
+            <p id="token-info" hidden></p>
+            <label class="field" for="token-input">Eigener Cesium-ion-Token (optional)</label>
+            <input
+              id="token-input"
+              class="input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Token einfügen"
+            />
+            <div class="button-row">
+              <button id="token-save" class="primary">Speichern &amp; laden</button>
+              <button id="token-clear">Entfernen</button>
+            </div>
+            <p>
+              Kostenlos auf
+              <a href="https://ion.cesium.com/signup" target="_blank" rel="noopener">ion.cesium.com</a>, unter „Access Tokens“. Ein hier eingetragener Token gilt nur in diesem Browser.
+            </p>
+          </div>
+          <div class="group">
+            <h3>Kartenmaterial</h3>
+            <label class="switch-row">
+              <span>
+                Fotorealistisch (Google 3D)
+                <small>Städte, Gebäude und Wald in 3D – braucht deutlich mehr Daten und Leistung</small>
+              </span>
+              <input id="opt-google3d" type="checkbox" />
+            </label>
+            <p id="google3d-status"></p>
+          </div>
+          <div class="group">
+            <h3>Relief</h3>
+            <div class="slider-header">
+              <span>Geländeüberhöhung</span>
+              <b id="exaggeration-value">1,5×</b>
+            </div>
+            <input
+              id="exaggeration"
+              class="slider"
+              type="range"
+              min="1"
+              max="3"
+              step="0.5"
+              value="1.5"
+              aria-label="Geländeüberhöhung"
+            />
+            <label class="switch-row">
+              <span>
+                Höhenlinien
+                <small>alle 50 m auf dem Gelände</small>
+              </span>
+              <input id="opt-contours" type="checkbox" />
+            </label>
+          </div>
+          <div class="group">
+            <h3>Höhe des Tracks</h3>
+            <div class="slider-header">
+              <span>Höhenkorrektur</span>
+              <b id="height-offset-value">0 m</b>
+            </div>
+            <input
+              id="height-offset"
+              class="slider"
+              type="range"
+              min="-60"
+              max="60"
+              step="1"
+              value="0"
+              aria-label="Höhenkorrektur in Metern"
+            />
+            <p>Nur nötig, wenn der Track sichtbar zu hoch oder zu tief liegt.</p>
+          </div>
+        </section>
+        <section class="tab-pane" data-pane="view" hidden>
+          <div class="group">
+            <h3>Flugspur</h3>
+            <select id="trail-window" class="input" aria-label="Flugspur">
+              <option value="0">Ganze Spur</option>
+              <optgroup label="Nur hinter dem Heli">
+                <option value="t30">Letzte 30 Sekunden</option>
+                <option value="t60">Letzte Minute</option>
+                <option value="t120">Letzte 2 Minuten</option>
+                <option value="t300">Letzte 5 Minuten</option>
+                <option value="t900">Letzte 15 Minuten</option>
+              </optgroup>
+              <optgroup label="Vor und hinter dem Heli">
+                <option value="30">±30 Sekunden</option>
+                <option value="60">±1 Minute</option>
+                <option value="120">±2 Minuten</option>
+                <option value="300">±5 Minuten</option>
+              </optgroup>
+            </select>
+            <label class="switch-row">
+              <span>
+                Höhenvorhang
+                <small>bzw. Bodenspur bei eingegrenzter Spur</small>
+              </span>
+              <input id="opt-curtain" type="checkbox" checked />
+            </label>
+            <label class="switch-row">
+              <span>Lotlinie zum Boden</span>
+              <input id="opt-plumb-line" type="checkbox" checked />
+            </label>
+            <label class="switch-row">
+              <span>Start- und Landemarken</span>
+              <input id="opt-labels" type="checkbox" checked />
+            </label>
+          </div>
+          <div class="group">
+            <h3>Cockpit-Sicht</h3>
+            <label class="switch-row">
+              <span>
+                Im Modell sitzen
+                <small>zeigt Panel, Kanzel und Rotor – nur mit eigenem Modell mit Innenraum</small>
+              </span>
+              <input id="opt-cockpit-interior" type="checkbox" checked />
+            </label>
+            <label class="switch-row">
+              <span>
+                Querneigung mitdrehen
+                <small>aus = Horizont bleibt gerade, angenehmer bei Reiseübelkeit</small>
+              </span>
+              <input id="opt-cockpit-roll" type="checkbox" checked />
+            </label>
+            <div id="head-position" hidden>
+              <div class="slider-header">
+                <span>Kopfposition vor/zurück</span>
+                <b id="head-z-value">0 cm</b>
+              </div>
+              <input
+                id="head-z"
+                class="slider"
+                type="range"
+                min="-60"
+                max="60"
+                step="2"
+                value="0"
+                aria-label="Kopfposition vor oder zurück"
+              />
+              <div class="slider-header">
+                <span>Kopfposition hoch/runter</span>
+                <b id="head-y-value">0 cm</b>
+              </div>
+              <input
+                id="head-y"
+                class="slider"
+                type="range"
+                min="-50"
+                max="50"
+                step="2"
+                value="0"
+                aria-label="Kopfposition hoch oder runter"
+              />
+              <div class="slider-header">
+                <span>Kopfposition links/rechts</span>
+                <b id="head-x-value">0 cm</b>
+              </div>
+              <input
+                id="head-x"
+                class="slider"
+                type="range"
+                min="-80"
+                max="80"
+                step="2"
+                value="0"
+                aria-label="Kopfposition links oder rechts"
+              />
+              <div class="button-row"><button id="head-reset">Kopfposition zurücksetzen</button></div>
+            </div>
+            <p>
+              In der Cockpit-Sicht kannst du dich durch Ziehen umsehen; Doppeltipp schaut wieder nach vorne. Die
+              Fluglage ist aus den ADS-B-Daten geschätzt.
+            </p>
+          </div>
+          <div class="group">
+            <h3>Bildqualität</h3>
+            <select id="quality" class="input" aria-label="Bildqualität">
+              <option value="auto">Automatisch (empfohlen)</option>
+              <option value="sharp">Scharf – für starke Grafik</option>
+              <option value="fast">Leistung – für schwache Geräte</option>
+            </select>
+            <p id="quality-info"></p>
+          </div>
+        </section>
+        <section class="tab-pane" data-pane="model" hidden>
+          <div class="group">
+            <h3>Hubschrauber</h3>
+            <select id="model-select" class="input" aria-label="Modell wählen">
+              <option value="std">Standardmodell</option>
+              <option value="r44">Robinson R44 – eigene Datei</option>
+              <option value="g2">Cabri G2 – eigene Datei</option>
+            </select>
+            <div id="model-options" hidden>
+              <p id="model-status"></p>
+              <label class="file-button">
+                GLB-Datei laden
+                <input id="model-file" type="file" accept=".glb,model/gltf-binary" />
+              </label>
+              <div id="model-adjustments" hidden>
+                <div class="two-columns">
+                  <label>
+                    Nase zeigt
+                    <select id="model-yaw" class="input">
+                      <option value="0">korrekt</option>
+                      <option value="90">+90° drehen</option>
+                      <option value="180">180° drehen</option>
+                      <option value="270">−90° drehen</option>
+                    </select>
+                  </label>
+                  <label>
+                    Skalierung
+                    <input id="model-scale" class="input" type="number" step="0.01" min="0.01" value="1" />
+                  </label>
+                </div>
+                <div class="two-columns">
+                  <label>
+                    Hauptrotor
+                    <select id="main-rotor" class="input"></select>
+                  </label>
+                  <label>
+                    Heckrotor
+                    <select id="tail-rotor" class="input"></select>
+                  </label>
+                </div>
+                <p id="rotor-info"></p>
+                <div class="button-row"><button id="model-remove">Modell entfernen</button></div>
+              </div>
+            </div>
+            <p>
+              Eigene Modelle als einzelne .glb-Datei, an der du die Nutzungsrechte hast. Sie bleiben nur in diesem
+              Browser gespeichert. Rotoren drehen sich, wenn sie im Modell als eigene Teile angelegt sind (z. B.
+              „MainRotor“, „TailRotor“) oder das Modell eine Animation mitbringt.
+            </p>
+          </div>
+        </section>
+        <section class="tab-pane" data-pane="airspace" hidden>
+          <div class="group">
+            <h3>Anzeige</h3>
+            <label class="switch-row">
+              <span>Lufträume anzeigen</span>
+              <input id="opt-airspaces" type="checkbox" checked />
+            </label>
+            <label class="switch-row">
+              <span>
+                Weitere Lufträume
+                <small>Klasse E/F/G und ohne Typ</small>
+              </span>
+              <input id="opt-minor-airspaces" type="checkbox" />
+            </label>
+          </div>
+          <div class="group">
+            <h3>Daten</h3>
+            <p id="airspace-status">Keine Luftraumdaten geladen.</p>
+            <label class="file-button">
+              GeoJSON laden
+              <input id="airspace-file" type="file" accept=".geojson,.json,application/json,application/geo+json" />
+            </label>
+            <div class="button-row"><button id="airspace-remove">Eigene Daten löschen</button></div>
+            <ul id="airspace-list"></ul>
+          </div>
+          <p class="note">
+            Daten von
+            <a href="https://www.openaip.net" target="_blank" rel="noopener">openAIP</a>
+            (CC BY-NC 4.0). Nur zur Veranschaulichung, nicht zur Flugvorbereitung. FL-Grenzen vereinfacht wie MSL,
+            GND/AGL bezogen auf mittlere Geländehöhe.
+          </p>
+        </section>
+        <section class="tab-pane" data-pane="info" hidden>
+          <div class="group">
+            <h3>So entstehen die Daten</h3>
+            <p>
+              ADS-B liefert Position, Höhe in 25-ft-Stufen und die Richtung über Grund – nicht das echte Heading. Beim
+              Schweben hält die Anzeige die letzte Richtung; Längs- und Querneigung sind aus Beschleunigung und
+              Kurvenrate geschätzt. Lücken im Empfang werden überbrückt.
+            </p>
+          </div>
+          <div class="group">
+            <h3>Quellen</h3>
+            <p>
+              Karte: Cesium · Luftbild: Esri, Maxar, Earthstar Geographics · Gelände: Cesium World Terrain ·
+              Fotorealistisch: Google (über Cesium ion) · Lufträume: openAIP
+            </p>
+          </div>
+          <div class="group">
+            <h3>Bedienung</h3>
+            <p>
+              Flugstreifen, Instrumente und die Leiste unten lassen sich antippen bzw. mit dem Pfeil verkleinern. Das
+              Auge oben rechts blendet alles aus – am Rechner auch mit der Taste H, Abspielen mit der Leertaste.
+            </p>
+          </div>
+          <p class="note">Version 17 · Cesium 1.138</p>
+        </section>
+      </div>
     </div>
-  </div>
-</div>
 
-<script>
-// Ein-/Ausklappen der Bedienelemente (Zustand bleibt gespeichert)
-(function () {
-  const B = document.body, get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  ['dock-mini', 'head-mini', 'hud-mini'].forEach(c => { if (get('ui-' + c) === '1') B.classList.add(c); });
-  const tog = c => { const on = B.classList.toggle(c); set('ui-' + c, on ? '1' : '0'); return on; };
-  document.getElementById('dmin').addEventListener('click', () => { const on = tog('dock-mini'); document.getElementById('dmin').setAttribute('aria-label', on ? 'Leiste vergrößern' : 'Leiste verkleinern'); });
-  document.getElementById('head').addEventListener('click', e => { if (e.target.closest('select')) return; tog('head-mini'); });
-  document.getElementById('hud').addEventListener('click', () => tog('hud-mini'));
-  const clean = () => { const on = B.classList.toggle('clean'); document.getElementById('bclean').setAttribute('aria-label', on ? 'Bedienelemente einblenden' : 'Bedienelemente ausblenden'); };
-  document.getElementById('bclean').addEventListener('click', clean);
-  document.getElementById('mplay').addEventListener('click', () => document.getElementById('play').click());
-  document.addEventListener('keydown', e => {
-    if (/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || '')) || B.classList.contains('noflight')) return;
-    if (e.key === ' ') { e.preventDefault(); document.getElementById('play').click(); }
-    else if (e.key === 'h' || e.key === 'H') clean();
-  });
-  // Play-Zustand für das Mini-Play spiegeln
-  new MutationObserver(() => B.classList.toggle('playing', document.getElementById('play').classList.contains('on'))).observe(document.getElementById('play'), { attributes: true, attributeFilter: ['class'] });
-})();
-</script>
-<script>
-// Reiter in den Einstellungen
-(function () {
-  const tabs = document.querySelectorAll('.tabs button'), panes = document.querySelectorAll('.pane');
-  function show(name) {
-    tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
-    panes.forEach(p => { p.hidden = p.dataset.pane !== name; });
-    try { localStorage.setItem('tab', name); } catch (e) {}
-  }
-  tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
-  let last = null; try { last = localStorage.getItem('tab'); } catch (e) {}
-  if (last && document.querySelector('.pane[data-pane="' + last + '"]')) show(last);
-})();
-</script>
-<script>window.REPLAY_CONFIG = window.REPLAY_CONFIG || {};</script>
-<script src="config.js" onerror="void 0"></script>
-<script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/';</script>
-<script src="https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/Cesium.js"></script>
-<script>
-// ---- Flugdaten-Aufbereitung (ohne Cesium, testbar in Node) ----
-var FlightData = (function () {
-  const R = 6371008.8, D2R = Math.PI / 180, G = 9.81;
+    <div id="landing">
+      <div class="panel">
+        <svg class="landing-art" viewBox="0 0 460 170" aria-hidden="true">
+          <g fill="none" stroke="#5ad1ff" stroke-opacity=".16">
+            <path d="M-10 120c60-30 110-24 170-8s120 10 180-22 90-30 130-22" />
+            <path d="M-10 140c60-26 120-18 180-4s130 6 190-24 80-26 110-18" />
+            <path d="M-10 100c50-30 100-30 160-16s110 8 170-20 100-40 150-30" />
+            <path d="M-10 80c40-24 90-30 150-20s100 0 160-26 110-34 170-26" />
+          </g>
+          <path
+            class="landing-route"
+            d="M44 134c40-6 52-58 96-62s58 40 100 34 46-58 92-66 56 18 84 10"
+            fill="none"
+            stroke="#ffb020"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-dasharray="2 10"
+          />
+          <circle cx="44" cy="134" r="6" fill="#ffb020" />
+          <circle cx="416" cy="50" r="6" fill="none" stroke="#ffb020" stroke-width="3" />
+          <g transform="translate(372 44) rotate(-12)" fill="#eef4f6">
+            <ellipse cx="0" cy="0" rx="15" ry="8" />
+            <path d="M-12-2h-30l-4-5h-3l2 9 3 2h32z" />
+            <rect x="-1.5" y="-13" width="3" height="6" />
+            <rect x="-26" y="-15" width="52" height="2.4" rx="1.2" />
+            <path d="M-8 9h18M-6 7v2M6 7v2" stroke="#eef4f6" stroke-width="2" />
+          </g>
+        </svg>
+        <div class="landing-content">
+          <h1>Flug-Replay 3D</h1>
+          <p>
+            Lade die KML-Datei deines Flugs – die Karte spielt ihn mit Hubschrauber, Höhe und Geschwindigkeit in 3D ab
+            und macht auf Wunsch ein Video daraus.
+          </p>
+          <label class="landing-upload">
+            <svg class="icon"><use href="#icon-upload" /></svg>
+            KML-Datei auswählen
+            <input id="landing-file" type="file" />
+          </label>
+          <button id="reopen-last" hidden></button>
+          <p class="drop-hint">Oder die Datei einfach hierher ziehen.</p>
+          <p class="landing-hint">
+            Benötigt wird ein Track mit Zeitstempeln (gx:Track), wie ihn der ADS-B-Viewer als KML exportiert. Die Datei
+            bleibt auf deinem Gerät.
+          </p>
+          <p id="landing-error" hidden></p>
+        </div>
+      </div>
+    </div>
 
-  // tracks: [{ground:bool, pts:[{t,lon,lat,alt}]}]  (t in ms)
-  function merge(tracks) {
-    const pts = [];
-    tracks.forEach(tr => tr.pts.forEach(p => pts.push({ t: p.t, lon: p.lon, lat: p.lat, alt: p.alt, ground: tr.ground })));
-    pts.sort((a, b) => a.t - b.t);
-    const out = [];
-    for (const p of pts) {
-      if (!isFinite(p.t) || !isFinite(p.lon) || !isFinite(p.lat)) continue;
-      if (out.length && Math.abs(out[out.length - 1].t - p.t) < 1) out[out.length - 1] = p; // doppelte Zeitstempel
-      else out.push(p);
-    }
-    return out;
-  }
-
-  // Airborne-Segmente (Indizes in raw)
-  function segments(raw) {
-    const segs = []; let s = -1;
-    for (let i = 0; i <= raw.length; i++) {
-      const air = i < raw.length && !raw[i].ground;
-      const gapBreak = air && s >= 0 && raw[i].t - raw[i - 1].t > 10 * 60e3;
-      if ((!air || gapBreak) && s >= 0) { segs.push([s, i - 1]); s = -1; }
-      if (air && s < 0) s = i;
-    }
-    return segs;
-  }
-
-  function build(tracks) {
-    const raw = merge(tracks);
-    if (raw.length < 2) throw new Error('Zu wenige Punkte mit Zeitstempel.');
-    const lat0 = raw[0].lat * D2R, lon0 = raw[0].lon, la0 = raw[0].lat, kx = Math.cos(lat0) * R * D2R, ky = R * D2R;
-    raw.forEach(p => { p.x = (p.lon - lon0) * kx; p.y = (p.lat - la0) * ky; });
-    raw.forEach((p, i) => p.i = i);
-    const segs = segments(raw);
-    if (!segs.length) throw new Error('Keine Punkte in der Luft gefunden.');
-    raw.forEach(p => p.seg = -1);
-    segs.forEach(([a, b], k) => { for (let i = a; i <= b; i++) raw[i].seg = k; });
-
-    // geglättete MSL-Höhe der Airborne-Rohpunkte (Gauss, sigma 4 s, nur im Segment)
-    raw.forEach((p, i) => {
-      if (p.ground) { p.altS = null; return; }
-      let sw = 0, s = 0;
-      for (let j = i; j >= 0 && raw[j].seg === p.seg && p.t - raw[j].t < 12e3; j--) { const w = Math.exp(-(((p.t - raw[j].t) / 4e3) ** 2) / 2); sw += w; s += w * raw[j].alt; }
-      for (let j = i + 1; j < raw.length && raw[j].seg === p.seg && raw[j].t - p.t < 12e3; j++) { const w = Math.exp(-(((raw[j].t - p.t) / 4e3) ** 2) / 2); sw += w; s += w * raw[j].alt; }
-      p.altS = s / sw;
-    });
-
-    // Zeitraster
-    const t0 = raw[0].t, t1 = raw[raw.length - 1].t;
-    const dt = Math.max(500, (t1 - t0) / 20000), n = Math.floor((t1 - t0) / dt) + 1;
-    const S = { n, dt, t0, lon0, lat0: la0, kx, ky, raw, segs,
-      t: new Float64Array(n), x: new Float64Array(n), y: new Float64Array(n), lon: new Float64Array(n), lat: new Float64Array(n),
-      alt: new Float64Array(n), air: new Float32Array(n), ri: new Int32Array(n), fr: new Float32Array(n),
-      gs: new Float32Array(n), vs: new Float32Array(n), trk: new Float32Array(n), hdg: new Float32Array(n),
-      pitch: new Float32Array(n), roll: new Float32Array(n), gap: new Uint8Array(n) };
-
-    // Tangenten (nicht-uniformes Catmull-Rom)
-    const mx = [], my = [];
-    for (let i = 0; i < raw.length; i++) {
-      const a = raw[Math.max(0, i - 1)], b = raw[Math.min(raw.length - 1, i + 1)], d = (b.t - a.t) || 1;
-      mx[i] = (b.x - a.x) / d; my[i] = (b.y - a.y) / d;
-    }
-    let k = 0;
-    for (let i = 0; i < n; i++) {
-      const t = t0 + i * dt; S.t[i] = t;
-      while (k < raw.length - 2 && raw[k + 1].t <= t) k++;
-      const a = raw[k], b = raw[k + 1], h = (b.t - a.t) || 1, u = Math.min(1, Math.max(0, (t - a.t) / h));
-      let x, y;
-      if (h > 30e3) { x = a.x + (b.x - a.x) * u; y = a.y + (b.y - a.y) * u; S.gap[i] = a.ground && b.ground ? 0 : 1; }
-      else {
-        const h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u, h01 = -2 * u ** 3 + 3 * u ** 2, h11 = u ** 3 - u ** 2;
-        x = h00 * a.x + h10 * h * mx[k] + h01 * b.x + h11 * h * mx[k + 1];
-        y = h00 * a.y + h10 * h * my[k] + h01 * b.y + h11 * h * my[k + 1];
-      }
-      S.x[i] = x; S.y[i] = y; S.lon[i] = lon0 + x / kx; S.lat[i] = la0 + y / ky;
-      S.ri[i] = k; S.fr[i] = u;
-      S.air[i] = (!a.ground && !b.ground) ? 1 : (a.ground && b.ground ? 0 : (a.ground ? u : 1 - u));
-      // MSL-Höhe (Anzeige), am Boden null -> später per Modus
-      S.alt[i] = (a.altS != null && b.altS != null) ? a.altS + (b.altS - a.altS) * u : (a.altS != null ? a.altS : (b.altS != null ? b.altS : NaN));
-    }
-
-    // Geschwindigkeit, Kurs
-    const W = Math.max(1, Math.round(1000 / dt));
-    for (let i = 0; i < n; i++) {
-      const a = Math.max(0, i - W), b = Math.min(n - 1, i + W), d = (S.t[b] - S.t[a]) / 1000 || 1;
-      const vx = (S.x[b] - S.x[a]) / d, vy = (S.y[b] - S.y[a]) / d;
-      S.gs[i] = Math.hypot(vx, vy); S.trk[i] = Math.atan2(vx, vy);
-    }
-    // Heading: gewichtetes Kreismittel (±3 s), bei Langsamflug Heading halten
-    const W3 = Math.round(3000 / dt), cs = new Float64Array(n + 1), sn = new Float64Array(n + 1), ws = new Float64Array(n + 1);
-    for (let i = 0; i < n; i++) {
-      const w = Math.min(1, Math.max(0, (S.gs[i] - 1.0) / 6)) ** 2;
-      cs[i + 1] = cs[i] + w * Math.cos(S.trk[i]); sn[i + 1] = sn[i] + w * Math.sin(S.trk[i]); ws[i + 1] = ws[i] + w;
-    }
-    let first = NaN;
-    for (let i = 0; i < n && isNaN(first); i++) if (S.gs[i] > 3) first = S.trk[i];
-    if (isNaN(first)) first = 0;
-    let prev = first; const hu = new Float64Array(n);
-    for (let i = 0; i < n; i++) {
-      const a = Math.max(0, i - W3), b = Math.min(n, i + W3 + 1), wsum = ws[b] - ws[a];
-      let h = prev;
-      if (wsum > 0.15 * (b - a)) h = Math.atan2(sn[b] - sn[a], cs[b] - cs[a]);
-      // unwrap
-      let d = h - prev; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
-      hu[i] = (i ? hu[i - 1] : first) + (i ? d : 0); prev = h;
-    }
-    zeroPhase(hu, 900 / dt);
-    // Vertikalgeschwindigkeit (±3 s)
-    for (let i = 0; i < n; i++) {
-      const a = Math.max(0, i - W3), b = Math.min(n - 1, i + W3);
-      const va = S.alt[a], vb = S.alt[b];
-      S.vs[i] = (isFinite(va) && isFinite(vb)) ? (vb - va) / ((S.t[b] - S.t[a]) / 1000 || 1) : 0;
-    }
-    // Fluglage
-    const roll = new Float64Array(n), pitch = new Float64Array(n);
-    for (let i = 0; i < n; i++) {
-      const a = Math.max(0, i - 2 * W), b = Math.min(n - 1, i + 2 * W), d = (S.t[b] - S.t[a]) / 1000 || 1;
-      const om = (hu[b] - hu[a]) / d, acc = (S.gs[b] - S.gs[a]) / d, v = S.gs[i], f = S.air[i] * Math.min(1, Math.max(0, (v - 5) / 10));
-      roll[i] = clamp(Math.atan(v * om / G), -40 * D2R, 40 * D2R) * f;
-      pitch[i] = clamp(-Math.atan(acc / G) * 1.2 - 0.06 * D2R * v, -12 * D2R, 14 * D2R) * S.air[i];
-    }
-    zeroPhase(roll, 700 / dt); zeroPhase(pitch, 1200 / dt);
-    for (let i = 0; i < n; i++) { S.hdg[i] = hu[i]; S.roll[i] = roll[i]; S.pitch[i] = pitch[i]; }
-    return S;
-  }
-
-  // Höhen (Ellipsoid bzw. flach) je Rasterpunkt
-  // terrain: Array Bodenhöhe (Ellipsoid) je Rohpunkt oder null; N: Geoidundulation
-  function heights(S, terrain, N, extra, k) {
-    k = k || 1;
-    const raw = S.raw, H = new Float64Array(S.n), gnd = new Float64Array(S.n);
-    // Bodenreferenz flach: je Segment linear zwischen erster und letzter Höhe
-    const ref = S.segs.map(([a, b]) => [raw[a].t, raw[a].altS - 1, raw[b].t, raw[b].altS - 1]);
-    const rh = raw.map(p => {
-      if (terrain) return p.ground ? terrain[p.i] * k : Math.max(p.altS + N + extra + terrain[p.i] * (k - 1), terrain[p.i] * k + 0.5);
-      if (p.ground) return 0;
-      const [ta, ha, tb, hb] = ref[p.seg], u = tb > ta ? (p.t - ta) / (tb - ta) : 0;
-      return Math.max(0, p.altS - (ha + (hb - ha) * u) + extra);
-    });
-    const rg = raw.map(p => terrain ? terrain[p.i] * k : 0);
-    for (let i = 0; i < S.n; i++) {
-      const k = S.ri[i], u = S.fr[i];
-      H[i] = rh[k] + (rh[k + 1] - rh[k]) * u; gnd[i] = rg[k] + (rg[k + 1] - rg[k]) * u;
-      if (H[i] < gnd[i]) H[i] = gnd[i];
-    }
-    return { H, gnd };
-  }
-
-  // Geoidundulation aus Gelände schätzen: Flugzeug darf nie unter Grund liegen
-  function estimateN(S, terrain) {
-    let lb = -Infinity;
-    S.raw.forEach(p => { if (!p.ground) lb = Math.max(lb, terrain[p.i] - p.altS + 1); });
-    if (!isFinite(lb)) return { N: 47, how: 'Standardwert' };
-    if (lb >= 25 && lb <= 75) return { N: lb, how: 'aus Gelände kalibriert' };
-    return { N: Math.max(lb, 47), how: 'Standardwert (Kalibrierung unsicher)' };
-  }
-
-  function zeroPhase(a, tau) {
-    if (tau <= 1) return; const al = 1 / tau;
-    for (let i = 1; i < a.length; i++) a[i] = a[i - 1] + (a[i] - a[i - 1]) * al;
-    for (let i = a.length - 2; i >= 0; i--) a[i] = a[i + 1] + (a[i] - a[i + 1]) * al;
-  }
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-
-  return { build, heights, estimateN };
-})();
-if (typeof module !== 'undefined') module.exports = FlightData;
-
-// ---- Low-Poly-Hubschrauber als glTF (wird im Browser erzeugt) ----
-// glTF Y-up; Nase wird per Wurzelrotation auf +Z gedreht (Cesium-Konvention)
-function buildHeliGltf() {
-  const parts = [];
-  const add = (P, N, I, m) => parts.push({ P, N, I, m });
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const nrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-  const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  function ellipsoid(c, r, m, nu = 20, nv = 12) {
-    const P = [], N = [], I = [];
-    for (let j = 0; j <= nv; j++) { const v = Math.PI * j / nv;
-      for (let i = 0; i <= nu; i++) { const u = 2 * Math.PI * i / nu, n = [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)];
-        P.push([c[0] + n[0] * r[0], c[1] + n[1] * r[1], c[2] + n[2] * r[2]]); N.push(nrm([n[0] / r[0], n[1] / r[1], n[2] / r[2]])); } }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
-    add(P, N, I, m);
-  }
-  function tube(p0, p1, r0, r1, m, seg = 10) {
-    const ax = nrm(sub(p1, p0)), t = Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], u = nrm(crs(ax, t)), w = crs(ax, u);
-    const P = [], N = [], I = [];
-    [[p0, r0], [p1, r1]].forEach(([p, r]) => { for (let i = 0; i <= seg; i++) { const a = 2 * Math.PI * i / seg, n = [0, 1, 2].map(k => u[k] * Math.cos(a) + w[k] * Math.sin(a)); P.push([0, 1, 2].map(k => p[k] + n[k] * r)); N.push(n); } });
-    for (let i = 0; i < seg; i++) { const a = i, b = i + seg + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-    [[p0, r0, -1], [p1, r1, 1]].forEach(([p, r, s]) => { const base = P.length; P.push(p); N.push(ax.map(x => x * s));
-      for (let i = 0; i <= seg; i++) { const a = 2 * Math.PI * i / seg; P.push([0, 1, 2].map(k => p[k] + (u[k] * Math.cos(a) + w[k] * Math.sin(a)) * r)); N.push(ax.map(x => x * s)); }
-      for (let i = 0; i < seg; i++) s > 0 ? I.push(base, base + 1 + i, base + 2 + i) : I.push(base, base + 2 + i, base + 1 + i); });
-    add(P, N, I, m);
-  }
-  function box(c, s, m) {
-    const P = [], N = [], I = [], h = s.map(x => x / 2);
-    for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) {
-      const n = [0, 0, 0]; n[ax] = sg; const o = [(ax + 1) % 3, (ax + 2) % 3], base = P.length;
-      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0]; p[ax] = sg; p[o[0]] = a; p[o[1]] = b; P.push([0, 1, 2].map(k => c[k] + p[k] * h[k])); N.push(n); }
-      sg > 0 ? I.push(base, base + 1, base + 2, base, base + 2, base + 3) : I.push(base, base + 2, base + 1, base, base + 3, base + 2);
-    }
-    add(P, N, I, m);
-  }
-  function disk(c, r, m, seg = 40) {
-    const P = [c], N = [[0, 1, 0]], I = [];
-    for (let i = 0; i <= seg; i++) { const a = 2 * Math.PI * i / seg; P.push([c[0] + r * Math.cos(a), c[1], c[2] + r * Math.sin(a)]); N.push([0, 1, 0]); }
-    for (let i = 0; i < seg; i++) I.push(0, i + 1, i + 2, 0, i + 2, i + 1);
-    add(P, N, I, m);
-  }
-  const MATS = [['rumpf', [0.78, 0.08, 0.10, 1], 0.35, 0.3, 'OPAQUE'], ['glas', [0.10, 0.16, 0.22, 1], 0.05, 0.6, 'OPAQUE'],
-    ['metall', [0.55, 0.57, 0.60, 1], 0.4, 0.6, 'OPAQUE'], ['dunkel', [0.08, 0.08, 0.09, 1], 0.5, 0.2, 'OPAQUE'],
-    ['weiss', [0.92, 0.92, 0.90, 1], 0.4, 0.1, 'OPAQUE'], ['scheibe', [0.85, 0.85, 0.85, 0.16], 0.5, 0.0, 'BLEND']];
-  const M = {}; MATS.forEach((m, i) => M[m[0]] = i);
-  const groups = {}; let start = 0;
-  const end = name => { groups[name] = parts.slice(start).map((_, i) => start + i); start = parts.length; };
-
-  ellipsoid([0.15, 1.25, 0], [1.35, 0.78, 0.68], M.rumpf);
-  ellipsoid([0.85, 1.38, 0], [0.72, 0.58, 0.60], M.glas);
-  ellipsoid([-0.55, 1.05, 0], [0.75, 0.45, 0.55], M.weiss);
-  tube([-0.9, 1.35, 0], [-5.3, 1.55, 0], 0.20, 0.08, M.weiss);
-  box([-5.25, 1.95, 0], [0.55, 0.9, 0.06], M.rumpf);
-  box([-5.15, 1.25, 0], [0.35, 0.5, 0.05], M.rumpf);
-  box([-4.4, 1.5, 0], [0.25, 0.04, 0.9], M.weiss);
-  tube([0, 1.9, 0], [0, 2.6, 0], 0.08, 0.06, M.metall);
-  for (const z of [-0.95, 0.95]) {
-    tube([-1.4, 0.06, z], [1.5, 0.06, z], 0.05, 0.05, M.metall);
-    tube([1.5, 0.06, z], [1.75, 0.22, z], 0.05, 0.05, M.metall);
-    for (const x of [-0.7, 0.8]) tube([x, 0.06, z], [x * 0.9, 0.85, z * 0.45], 0.045, 0.045, M.metall);
-  }
-  end('body');
-  box([0, 0, 0], [0.35, 0.18, 0.35], M.dunkel);
-  box([2.55, 0, 0], [4.9, 0.05, 0.26], M.dunkel); box([-2.55, 0, 0], [4.9, 0.05, 0.26], M.dunkel);
-  box([4.95, 0, 0], [0.12, 0.055, 0.27], M.weiss); box([-4.95, 0, 0], [0.12, 0.055, 0.27], M.weiss);
-  disk([0, -0.01, 0], 5.0, M.scheibe);
-  end('rotor');
-  box([0, 0, 0], [0.12, 0.12, 0.1], M.dunkel);
-  box([0, 0.42, 0], [0.1, 0.84, 0.03], M.dunkel); box([0, -0.42, 0], [0.1, 0.84, 0.03], M.dunkel);
-  end('tail');
-
-  const chunks = []; let len = 0; const views = [], acc = [];
-  const push = (ta, target) => { while (len % 4) { chunks.push(new Uint8Array(1)); len++; }
-    const b = new Uint8Array(ta.buffer.slice(0)); views.push(Object.assign({ buffer: 0, byteOffset: len, byteLength: b.length }, target ? { target } : {}));
-    chunks.push(b); len += b.length; return views.length - 1; };
-  const prims = parts.map(({ P, N, I, m }) => {
-    const pf = new Float32Array(P.flat()), nf = new Float32Array(N.flat()), ix = new Uint16Array(I);
-    const mn = [0, 1, 2].map(k => Math.min(...P.map(p => p[k]))), mx = [0, 1, 2].map(k => Math.max(...P.map(p => p[k])));
-    acc.push({ bufferView: push(pf, 34962), componentType: 5126, count: P.length, type: 'VEC3', min: mn, max: mx });
-    acc.push({ bufferView: push(nf, 34962), componentType: 5126, count: N.length, type: 'VEC3' });
-    acc.push({ bufferView: push(ix, 34963), componentType: 5123, count: I.length, type: 'SCALAR' });
-    return { attributes: { POSITION: acc.length - 3, NORMAL: acc.length - 2 }, indices: acc.length - 1, material: m };
-  });
-  const names = Object.keys(groups);
-  const meshes = names.map(n => ({ name: n, primitives: groups[n].map(i => prims[i]) }));
-  const PERIOD = 0.6, samplers = [], channels = [];
-  [[2, [0, 1, 0], 1], [3, [0, 0, 1], 5]].forEach(([node, a, revs], si) => {
-    const per = 8, n = revs * per, t = new Float32Array(n + 1), q = new Float32Array((n + 1) * 4);
-    for (let k = 0; k <= n; k++) { t[k] = PERIOD * k / n; const ang = -2 * Math.PI * k / per, s = Math.sin(ang / 2);
-      let v = [a[0] * s, a[1] * s, a[2] * s, Math.cos(ang / 2)];
-      if (k) { const p = q.subarray((k - 1) * 4, k * 4); if (p[0] * v[0] + p[1] * v[1] + p[2] * v[2] + p[3] * v[3] < 0) v = v.map(x => -x); }
-      q.set(v, k * 4); }
-    acc.push({ bufferView: push(t), componentType: 5126, count: n + 1, type: 'SCALAR', min: [0], max: [PERIOD] });
-    acc.push({ bufferView: push(q), componentType: 5126, count: n + 1, type: 'VEC4' });
-    samplers.push({ input: acc.length - 2, output: acc.length - 1, interpolation: 'LINEAR' });
-    channels.push({ sampler: si, target: { node, path: 'rotation' } });
-  });
-  const all = new Uint8Array(len); let o = 0; chunks.forEach(c => { all.set(c, o); o += c.length; });
-  let bin = ''; for (let i = 0; i < all.length; i += 8192) bin += String.fromCharCode.apply(null, all.subarray(i, i + 8192));
-  return {
-    asset: { version: '2.0', generator: 'flug-replay' }, scene: 0, scenes: [{ nodes: [0] }],
-    nodes: [{ name: 'heli', children: [1, 2, 3], rotation: [0, -Math.SQRT1_2, 0, Math.SQRT1_2] },
-      { name: 'body', mesh: names.indexOf('body') }, { name: 'rotor', mesh: names.indexOf('rotor'), translation: [0, 2.68, 0] },
-      { name: 'tail', mesh: names.indexOf('tail'), translation: [-5.3, 1.75, 0.18] }],
-    meshes, materials: MATS.map(([name, c, r, m, a]) => ({ name, pbrMetallicRoughness: { baseColorFactor: c, roughnessFactor: r, metallicFactor: m }, alphaMode: a, doubleSided: a === 'BLEND' })),
-    animations: [{ name: 'rotoren', samplers, channels }],
-    accessors: acc, bufferViews: views,
-    buffers: [{ byteLength: len, uri: 'data:application/octet-stream;base64,' + btoa(bin) }]
-  };
-}
-if (typeof module !== 'undefined') module.exports = buildHeliGltf;
-
-// ---- Lufträume (openAIP-GeoJSON) ----
-var Airspace = (function () {
-  const FT = 0.3048;
-  // openAIP-Typcodes
-  const TYPES = { 0: 'Sonstige', 1: 'ED-R', 2: 'ED-D', 3: 'ED-P', 4: 'CTR', 5: 'TMZ', 6: 'RMZ', 7: 'TMA', 8: 'TRA', 9: 'TSA',
-    10: 'FIR', 11: 'UIR', 12: 'ADIZ', 13: 'ATZ', 14: 'MATZ', 15: 'Airway', 16: 'MTR', 17: 'Alert', 18: 'Warning',
-    19: 'Protected', 20: 'HTZ', 21: 'Gliding', 22: 'TRP', 23: 'TIZ', 24: 'TIA', 25: 'MTA', 26: 'CTA', 27: 'ACC', 28: 'Sport',
-    29: 'Low Overflight', 30: 'MRT', 31: 'TFR', 32: 'VFR-Sektor', 33: 'FIS', 34: 'LTA', 35: 'UTA', 36: 'MCTR' };
-  const CLASSES = { 0: 'A', 1: 'B', 2: 'C', 3: 'D', 4: 'E', 5: 'F', 6: 'G', 8: '' };
-  const STR_TYPES = { CTR: 4, TMZ: 5, RMZ: 6, TMA: 7, R: 1, RESTRICTED: 1, D: 2, DANGER: 2, P: 3, PROHIBITED: 3, TRA: 8, TSA: 9, FIR: 10, UIR: 11, ATZ: 13 };
-
-  // Grenze -> {v: Meter, ref: 'GND'|'AGL'|'MSL'|'FL', txt}
-  function limit(l) {
-    if (l == null) return { v: 0, ref: 'GND', txt: 'GND' };
-    let value = +l.value || 0, unit = l.unit, ref = l.referenceDatum;
-    if (typeof unit === 'string') unit = /FL/i.test(unit) ? 6 : /^M/i.test(unit) ? 0 : 1;
-    if (typeof ref === 'string') ref = /GND|AGL|SFC/i.test(ref) ? 0 : /STD|FL/i.test(ref) ? 2 : 1;
-    if (unit === 6 || ref === 2) return { v: value * 100 * FT, ref: 'FL', txt: 'FL ' + String(value).padStart(3, '0') };
-    const m = unit === 0 ? value : value * FT, ftv = Math.round(unit === 0 ? value / FT : value);
-    if (ref === 0) return value === 0 ? { v: 0, ref: 'GND', txt: 'GND' } : { v: m, ref: 'AGL', txt: ftv + ' ft GND' };
-    return { v: m, ref: 'MSL', txt: ftv + ' ft MSL' };
-  }
-
-  function parse(text) {
-    const j = JSON.parse(text);
-    const feats = j.type === 'FeatureCollection' ? j.features : Array.isArray(j) ? j : (j.items || []);
-    const out = [];
-    for (const f of feats) {
-      const p = f.properties || f, g = f.geometry;
-      if (!g || !/Polygon/.test(g.type)) continue;
-      let type = p.type; if (typeof type === 'string') type = STR_TYPES[type.toUpperCase()] != null ? STR_TYPES[type.toUpperCase()] : 0;
-      let cls = p.icaoClass; if (typeof cls === 'string') cls = 'ABCDEFG'.indexOf(cls.toUpperCase());
-      const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
-      for (const poly of polys) {
-        const ring = poly[0]; if (!ring || ring.length < 4) continue;
-        let w = 180, e = -180, s = 90, n = -90;
-        ring.forEach(([x, y]) => { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; });
-        out.push({ name: String(p.name || 'ohne Name'), type: type | 0, cls: cls == null ? 8 : cls, lo: limit(p.lowerLimit), hi: limit(p.upperLimit),
-          ring: ring.map(c => [+(+c[0]).toFixed(5), +(+c[1]).toFixed(5)]), bb: [w, s, e, n] });
-      }
-    }
-    if (!out.length) throw new Error('Keine Luftraum-Polygone gefunden. Erwartet wird GeoJSON (z. B. openAIP-Export).');
-    return out;
-  }
-
-  function label(a) { return (TYPES[a.type] || 'Luftraum') + (CLASSES[a.cls] ? ' ' + CLASSES[a.cls] : ''); }
-  function color(a) {
-    if ([1, 3].includes(a.type)) return '#ff3b3b';
-    if (a.type === 2) return '#ff9f1a';
-    if (a.type === 4 || a.type === 36) return '#ff4d6d';
-    if (a.type === 5) return '#b388ff';
-    if (a.type === 6) return '#3ddc84';
-    if ([8, 9].includes(a.type)) return '#ffcc00';
-    if (a.cls === 2) return '#4d8dff';
-    if (a.cls === 3) return '#2f6bff';
-    if (a.cls === 4) return '#8fb3ff';
-    return '#c0c8d0';
-  }
-  // relevant für VFR-Hubschrauber in Flugnähe
-  function relevant(a, showE) {
-    if ([10, 11, 15, 27, 33, 35].includes(a.type)) return false;
-    if (a.lo.ref !== 'GND' && a.lo.v > 3000) return false;
-    if (!showE && a.type === 0 && [4, 5, 6, 8].includes(a.cls)) return false;
-    return true;
-  }
-  function near(a, bb, pad) { return !(a.bb[2] < bb[0] - pad || a.bb[0] > bb[2] + pad || a.bb[3] < bb[1] - pad || a.bb[1] > bb[3] + pad); }
-  function inside(ring, x, y) {
-    let c = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
-      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
-    }
-    return c;
-  }
-  // Grenze in MSL-Metern (groundMSL = Geländehöhe MSL am Ort)
-  function toMSL(l, groundMSL) { return l.ref === 'GND' ? groundMSL : l.ref === 'AGL' ? groundMSL + l.v : l.v; }
-  return { parse, label, color, relevant, near, inside, toMSL };
-})();
-if (typeof module !== 'undefined') module.exports = Airspace;
-
-</script>
-<script>
-if (!window.Cesium) { document.getElementById('loading').textContent = 'Cesium konnte nicht geladen werden. Bitte Internetverbindung prüfen.'; }
-else {
-  try {
-{
-  const CB = Cesium;
-  const $ = id => document.getElementById(id);
-  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-  const FT = 3.28084, KT = 1.94384, FPM = 196.850;
-  const st = { S: null, name: '', terrainProvider: null, terr: null, N: 47, how: '', extra: 0, k: 1,
-    times: null, H: null, gnd: null, heli: null, statics: [], cam: 'overview', speed: 1, lastIdx: -1,
-    asp: null, aspEnts: [], aspNear: [], showAsp: true, showE: false,
-    slot: 'std', models: {} };
-  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
-  const CFG = window.REPLAY_CONFIG || {};
-  const cfgToken = typeof CFG.ionToken === 'string' ? CFG.ionToken.trim() : '';
-  let ownToken = ls('ionToken') || '';
-  let token = ownToken || cfgToken;
-  st.k = +(ls('exag') || 1.5);
-  st.winV = ls('win') || '0'; setWin(st.winV); st.g3d = ls('g3d') === '1'; st.tileset = null; st.wall = ls('wall') !== '0'; st.plumb = ls('plumb') !== '0'; st.labels = ls('labels') !== '0'; st.contour = ls('contour') === '1'; st.slot = ls('slot') || 'std'; st.showAsp = ls('showAsp') !== '0'; st.showE = ls('showE') === '1';
-
-  // kleiner IndexedDB-Speicher für Modelle und Luftraumdaten
-  const DB = (() => {
-    let p = null;
-    const open = () => p || (p = new Promise((res, rej) => {
-      try { const r = indexedDB.open('flugreplay', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
-        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); }
-    }));
-    const tx = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction('kv', mode), s = t.objectStore('kv'), r = fn(s);
-      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }));
-    return { get: k => tx('readonly', s => s.get(k)).catch(() => null), set: (k, v) => tx('readwrite', s => s.put(v, k)).catch(e => { msg('Speichern im Browser fehlgeschlagen: ' + fmtErr(e), true); }),
-      del: k => tx('readwrite', s => s.delete(k)).catch(() => null) };
-  })();
-
-  function setWin(v) {
-    st.winV = String(v); const trail = st.winV[0] === 't', s = parseFloat(st.winV.replace('t', '')) || 0;
-    st.win = s; st.winBack = s; st.winAhead = trail ? 0 : s;
-  }
-  const stdModelUrl = URL.createObjectURL(new Blob([JSON.stringify(buildHeliGltf())], { type: 'model/gltf+json' }));
-  const SLOTS = { std: 'Standard (einfach)', r44: 'Robinson R44', g2: 'Cabri G2' };
-  function curModel() {
-    const m = st.models[st.slot];
-    return m && m.url ? m : { url: stdModelUrl, yaw: 0, scale: 1 };
-  }
-
-  function msg(t, err) { const m = $('msg'); m.textContent = t; m.className = err ? 'err show' : (t ? 'show' : ''); }
-
-  // ---------- KML ----------
-  function parseKML(text) {
-    const doc = new DOMParser().parseFromString(text, 'application/xml');
-    if (doc.getElementsByTagName('parsererror').length) throw new Error('Datei ist kein gültiges KML/XML.');
-    const els = Array.from(doc.getElementsByTagName('*'));
-    const trks = els.filter(e => e.localName === 'Track');
-    if (!trks.length) {
-      if (els.some(e => e.localName === 'LineString')) throw new Error('Diese KML enthält nur eine Linie ohne Zeitstempel (LineString). Für das Replay brauche ich einen gx:Track mit <when>-Zeiten.');
-      throw new Error('Keine Track-Daten (gx:Track) in der Datei gefunden.');
-    }
-    let name = '';
-    const tracks = trks.map(tr => {
-      const kids = Array.from(tr.getElementsByTagName('*'));
-      const when = kids.filter(e => e.localName === 'when').map(e => Date.parse(e.textContent.trim()));
-      const crd = kids.filter(e => e.localName === 'coord').map(e => e.textContent.trim().split(/[\s,]+/).map(Number));
-      const modeEl = kids.find(e => e.localName === 'altitudeMode');
-      const mode = modeEl ? modeEl.textContent.trim() : 'clampToGround';
-      const pm = tr.closest ? tr.closest('Placemark') : null;
-      if (pm && !name) { const nm = Array.from(pm.children).find(e => e.localName === 'name'); if (nm) name = nm.textContent.trim(); }
-      const pts = [];
-      for (let i = 0; i < Math.min(when.length, crd.length); i++) pts.push({ t: when[i], lon: crd[i][0], lat: crd[i][1], alt: crd[i][2] || 0 });
-      const allZero = pts.every(p => !p.alt);
-      return { ground: allZero || !/absolute|relativeToGround/.test(mode), pts };
-    });
-    return { tracks, name };
-  }
-
-  // ---------- Viewer ----------
-  const viewer = new CB.Viewer('map', {
-    baseLayer: new CB.ImageryLayer(new CB.UrlTemplateImageryProvider({ url: ESRI, maximumLevel: 19,
-      credit: new CB.Credit('Luftbild: Esri, Maxar, Earthstar Geographics') })),
-    animation: false, timeline: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false,
-    fullscreenButton: false, infoBox: false, selectionIndicator: false, geocoder: false, baseLayerPicker: false,
-    shouldAnimate: false, showRenderLoopErrors: false, skyBox: false
-  });
-  let restarts = 0;
-  viewer.scene.renderError.addEventListener((sc, e) => {
-    msg('Renderfehler: ' + fmtErr(e), true);
-    if (restarts++ < 20) setTimeout(() => { viewer.useDefaultRenderLoop = true; }, 400);
-  });
-  // Prüfen, ob die Umgebung Kartenbilder und Netzwerk zulässt
-  const probe = new Image();
-  probe.onerror = () => msg('Kartenbilder werden in dieser Ansicht blockiert (z. B. Vorschau in der Claude-App). Bitte die Datei in Safari/Chrome öffnen.', true);
-  probe.src = ESRI.replace('{z}', '0').replace('{y}', '0').replace('{x}', '0') + '?probe=' + Date.now();
-  const scene = viewer.scene; window.__v = viewer; window.__st = st; window.__dbg = { calibrate: () => calibrate(), status: () => status() };
-  if (scene.moon) scene.moon.show = false;
-  scene.backgroundColor = CB.Color.fromCssColorString('#0d1418');
-  scene.globe.depthTestAgainstTerrain = true;
-  scene.globe.maximumScreenSpaceError = 2.5;
-  // HiDPI: in echter Gerätepixel-Auflösung rendern, aber Pixelmenge begrenzen (4K/Retina)
-  st.res = ls('res') || 'auto';
-  viewer.useBrowserRecommendedResolution = false;
-  scene.postProcessStages.fxaa.enabled = true;
-  function applyRes() {
-    const dpr = window.devicePixelRatio || 1, w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
-    const cap = st.res === 'sharp' ? 9.5e6 : st.res === 'fast' ? 1.2e6 : 4.2e6;
-    const scale = Math.min(1, Math.sqrt(cap / (w * h * dpr * dpr)));
-    viewer.resolutionScale = scale;
-    const el = $('resinfo');
-    if (el) el.textContent = 'Bildschirm ' + w + '×' + h + ' bei Faktor ' + (+dpr.toFixed(2)) + ' – gerendert werden ' + Math.round(w * dpr * scale) + '×' + Math.round(h * dpr * scale) + ' Pixel.';
-  }
-  applyRes();
-  window.addEventListener('resize', applyRes);
-  if (window.matchMedia) try { window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)').addEventListener('change', applyRes); } catch (e) {}
-  scene.canvas.addEventListener('webglcontextlost', e => {
-    e.preventDefault();
-    msg('Die Grafikkarte hat die 3D-Ansicht abgebrochen. Stell unter dem Zahnrad die Qualität auf „Leistung“ und lade die Seite neu.', true);
-  });
-  scene.screenSpaceCameraController.enableCollisionDetection = true;
-  viewer.clock.clockRange = CB.ClockRange.CLAMPED;
-  // Relief sichtbar machen: Licht + Überhöhung
-  scene.globe.enableLighting = true;
-  scene.verticalExaggeration = st.k;
-  scene.globe.dynamicAtmosphereLighting = false;
-  function setContour() {
-    scene.globe.material = st.contour ? CB.Material.fromType('ElevationContour', { color: CB.Color.WHITE.withAlpha(0.55), spacing: 50 * st.k, width: 1.5 }) : undefined;
-  }
-  setContour();
-  function setLight(lon, lat) {
-    const az = 315 * Math.PI / 180, el = 32 * Math.PI / 180;
-    const toSun = new CB.Cartesian3(Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el));
-    const m = CB.Transforms.eastNorthUpToFixedFrame(CB.Cartesian3.fromDegrees(lon, lat));
-    const d = CB.Matrix4.multiplyByPointAsVector(m, toSun, new CB.Cartesian3());
-    CB.Cartesian3.negate(CB.Cartesian3.normalize(d, d), d);
-    scene.light = new CB.DirectionalLight({ direction: d, intensity: 2.2 });
-  }
-
-  function setTerrain() {
-    if (!token) { const had = !!st.terr; st.terrainProvider = null; st.terr = null; scene.terrainProvider = new CB.EllipsoidTerrainProvider(); status(); if (had) rebuild(); return; }
-    CB.Ion.defaultAccessToken = token;
-    $('tstat').textContent = 'Gelände wird geladen …';
-    CB.CesiumTerrainProvider.fromIonAssetId(1, { requestVertexNormals: true }).then(tp => {
-      scene.terrainProvider = tp; st.terrainProvider = tp; calibrate();
-    }).catch(e => {
-      st.terrainProvider = null; st.terr = null;
-      $('tstat').textContent = 'Gelände konnte nicht geladen werden. (' + fmtErr(e) + ') Diese Adresse: ' + location.origin + location.pathname;
-      msg('Cesium-ion-Token wurde abgelehnt, zeige flache Karte.', true);
-    });
-  }
-
-  // --- Google Photorealistic 3D Tiles (über Cesium ion) ---
-  // Gelände von Cesium bleibt im Hintergrund geladen: daraus kommen Höhenabgleich und AGL (Boden statt Dächer/Bäume).
-  function setPhoto() {
-    if (st.tileset) { scene.primitives.remove(st.tileset); st.tileset = null; }
-    scene.globe.show = true; document.body.classList.remove('g3d');
-    $('og3d').checked = st.g3d;
-    if (!st.g3d) { status(); return; }
-    if (!token) { msg('Für Google 3D wird ein Cesium-ion-Token benötigt.', true); st.g3d = false; $('og3d').checked = false; return; }
-    CB.Ion.defaultAccessToken = token;
-    $('g3dstat').textContent = 'Google 3D wird geladen …';
-    const light = st.res === 'fast' || window.innerWidth < 900;
-    CB.createGooglePhotorealistic3DTileset({ onlyUsingWithGoogleGeocoder: true }, {
-      maximumScreenSpaceError: light ? 24 : 16,
-      cacheBytes: (light ? 256 : 768) * 1024 * 1024, maximumCacheOverflowBytes: (light ? 128 : 384) * 1024 * 1024
-    }).then(ts => {
-      if (!st.g3d) { ts.destroy(); return; }
-      st.tileset = scene.primitives.add(ts);
-      scene.globe.show = false; document.body.classList.add('g3d');
-      $('g3dstat').textContent = 'Google 3D aktiv. Höhe über Grund wird weiter am Gelände gemessen, nicht an Dächern oder Bäumen.';
-      status();
-    }).catch(e => {
-      st.g3d = false; ls('g3d', '0'); $('og3d').checked = false;
-      $('g3dstat').textContent = 'Google 3D konnte nicht geladen werden.';
-      msg('Google 3D konnte nicht geladen werden (' + ((e && e.message) || fmtErr(e)) + '). Ist „Google Photorealistic 3D Tiles“ in deinem Cesium-ion-Konto unter „My Assets“ hinzugefügt?', true);
-    });
-  }
-
-  function calibrate() {
-    if (!st.S || !st.terrainProvider) { rebuild(); return; }
-    const cart = st.S.raw.map(p => CB.Cartographic.fromDegrees(p.lon, p.lat));
-    $('tstat').textContent = 'Gelände wird abgetastet …';
-    st.calibrating = true;
-    const tp = st.terrainProvider;
-    CB.sampleTerrainMostDetailed(tp, cart).catch(() => CB.sampleTerrain(tp, 12, cart)).then(res => {
-      st.calibrating = false;
-      st.terr = res.map(c => c.height || 0);
-      const e = FlightData.estimateN(st.S, st.terr); st.N = e.N; st.how = e.how;
-      status(); rebuild();
-    }).catch(e => { st.calibrating = false; st.terr = null; rebuild(); $('tstat').textContent = 'Abtasten des Geländes fehlgeschlagen: ' + fmtErr(e); });
-  }
-
-  function status() {
-    $('tstat').textContent = st.terr
-      ? 'Geländemodus an. Höhe = ADS-B (MSL) + Geoid ' + st.N.toFixed(1) + ' m (' + st.how + ')' + (st.extra ? ', Korrektur ' + st.extra + ' m' : '') + '.'
-      : 'Flacher Modus: ohne Gelände wird die Höhe relativ zu Start- und Landeplatz dargestellt.';
-    $('agl-l').textContent = st.terr ? 'AGL' : 'über Platz';
-    const ci = $('cfginfo');
-    ci.hidden = !cfgToken;
-    ci.textContent = ownToken ? 'Dein eigener Token hat Vorrang vor dem Token der Seite.' : 'Diese Seite bringt bereits einen Token mit – du musst nichts eintragen.';
-    const b = $('tbadge');
-    b.textContent = st.tileset ? 'Google 3D an' + (st.k > 1 ? ' · ' + st.k.toFixed(1).replace('.', ',') + '× überhöht' : '') : st.terr ? '3D-Gelände an' + (st.k > 1 ? ' · ' + st.k.toFixed(1).replace('.', ',') + '× überhöht' : '') : (token ? 'Gelände lädt …' : 'Gelände aus · Token in den Einstellungen');
-    b.className = st.terr ? 'on' : '';
-  }
-
-  // ---------- Szene bauen ----------
-  function load(text, label, fromStore) {
-    try {
-      const { tracks, name } = parseKML(text);
-      st.S = FlightData.build(tracks); st.name = name || label || 'Flug';
-      st.times = Array.from(st.S.t, ms => CB.JulianDate.fromDate(new Date(ms)));
-      setLight(st.S.lon[0], st.S.lat[0]);
-      st.terr = null;
-      msg('');
-      legs();
-      if (st.terrainProvider) calibrate(); else rebuild();
-      const a = st.S.segs[0][0];
-      setTime(Math.max(0, idxAt(st.S.raw[a].t) - Math.round(25000 / st.S.dt)));
-      setCam('overview');
-      document.body.classList.remove('noflight'); $('landing').hidden = true;
-      if (!fromStore) DB.set('lastkml', { text, label: st.name, t: st.S.t[0] });
-      lastUi();
-    } catch (e) {
-      console.error(e);
-      const t = (e && e.message) || fmtErr(e);
-      if (document.body.classList.contains('noflight')) { $('lmsg').textContent = t; $('lmsg').hidden = false; }
-      else msg(t, true);
-    }
-  }
-  function openFile(f) {
-    if (!f) return;
-    $('lmsg').hidden = true;
-    if (/\.kmz$/i.test(f.name)) { const t = 'KMZ (gezippt) wird nicht unterstützt. Bitte als KML exportieren oder entpacken.'; if (document.body.classList.contains('noflight')) { $('lmsg').textContent = t; $('lmsg').hidden = false; } else msg(t, true); return; }
-    f.text().then(t => load(t, f.name.replace(/\.[^.]+$/, '')));
-  }
-  function lastUi() {
-    DB.get('lastkml').then(r => {
-      const b = $('llast');
-      if (!r || !r.text) { b.hidden = true; return; }
-      b.hidden = false;
-      b.textContent = 'Zuletzt geöffnet: ' + r.label + (r.t ? ' · ' + new Date(r.t).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) : '');
-      b.onclick = () => load(r.text, r.label, true);
-    });
-  }
-
-  function rebuild() {
-    const S = st.S; if (!S) return;
-    st.statics.forEach(e => viewer.entities.remove(e)); st.statics = [];
-    if (st.mark) viewer.entities.remove(st.mark);
-    const k = st.terr ? st.k : 1;
-    const { H, gnd } = FlightData.heights(S, st.terr, st.N, st.extra, k); st.H = H; st.gnd = gnd;
-    const mdl = curModel(), yaw = (mdl.yaw || 0) * Math.PI / 180;
-    const times = st.times, n = S.n;
-    const cart = new Array(n);
-    for (let i = 0; i < n; i++) cart[i] = CB.Cartesian3.fromDegrees(S.lon[i], S.lat[i], H[i]);
-    st.bs = CB.BoundingSphere.fromPoints(cart); st.cart = cart;
-    st.gcart = new Array(n); for (let i = 0; i < n; i++) st.gcart[i] = CB.Cartesian3.fromDegrees(S.lon[i], S.lat[i], gnd[i] + 0.3);
-    const pos = new CB.SampledPositionProperty(); pos.addSamples(times, cart);
-    pos.forwardExtrapolationType = pos.backwardExtrapolationType = CB.ExtrapolationType.HOLD;
-    st.yaw = yaw; ensureModel(mdl);
-
-    // Spur: Luft (Linie + Vorhang) und Boden
-    const step = Math.max(1, Math.round(2000 / S.dt));
-    const runs = []; let cur = null;
-    for (let i = 0; i < n; i += step) {
-      const air = S.air[i] > 0.5;
-      if (!cur || cur.air !== air) { if (cur) cur.idx.push(i); cur = { air, idx: [] }; runs.push(cur); }
-      cur.idx.push(i);
-    }
-    if (cur && cur.idx[cur.idx.length - 1] !== n - 1) cur.idx.push(n - 1);
-    const full = !st.win;
-    runs.forEach(r => {
-      if (r.idx.length < 2) return;
-      const p = r.idx.map(i => cart[i]);
-      if (r.air) {
-        if (full) st.statics.push(viewer.entities.add({ polyline: { positions: p, width: 2.5, material: CB.Color.fromCssColorString('#5ad1ff') } }));
-        if (full && st.wall) st.statics.push(viewer.entities.add({ wall: { positions: p, maximumHeights: r.idx.map(i => H[i]), minimumHeights: r.idx.map(i => gnd[i]),
-          material: CB.Color.fromCssColorString('#5ad1ff').withAlpha(0.14), outline: false } }));
-      } else if (full) {
-        st.statics.push(viewer.entities.add({ polyline: { positions: p, width: 2.5, clampToGround: !!st.terr,
-          material: new CB.PolylineDashMaterialProperty({ color: CB.Color.WHITE.withAlpha(0.85), dashLength: 10 }) } }));
-      }
-    });
-    // Spur-Fenster um den Heli (±win Sekunden)
-    if (!full) {
-      const wstep = Math.max(1, Math.round(1000 / S.dt));
-      const winPts = (arr) => new CB.CallbackProperty(t => {
-        const f = (CB.JulianDate.toDate(t).getTime() - S.t0) / S.dt, wb = st.winBack * 1000 / S.dt, wa = st.winAhead * 1000 / S.dt;
-        const a = Math.max(0, Math.floor(f - wb)), b = Math.min(n - 1, wa ? Math.ceil(f + wa) : Math.floor(f)), out = [];
-        for (let i = a; i <= b; i += wstep) out.push(arr[i]);
-        if ((b - a) % wstep) out.push(arr[b]);
-        if (out.length < 2) out.push(arr[Math.min(n - 1, a + 1)]);
-        return out;
-      }, false);
-      st.statics.push(viewer.entities.add({ polyline: { positions: winPts(cart), width: 3, material: CB.Color.fromCssColorString('#5ad1ff') } }));
-      if (st.wall) st.statics.push(viewer.entities.add({ polyline: { positions: winPts(st.gcart), width: 2,
-        material: new CB.PolylineDashMaterialProperty({ color: CB.Color.WHITE.withAlpha(0.7), dashLength: 12 }) } }));
-    }
-    // Lotlinie vom Heli zum Boden
-    if (st.plumb) st.statics.push(viewer.entities.add({ polyline: { width: 1.5, material: CB.Color.WHITE.withAlpha(0.8),
-      positions: new CB.CallbackProperty(t => {
-        const f = Math.max(0, Math.min(n - 1, (CB.JulianDate.toDate(t).getTime() - S.t0) / S.dt)), i = Math.round(f);
-        return S.air[i] > 0.5 ? [cart[i], st.gcart[i]] : [];
-      }, false) } }));
-    // Start/Landung
-    if (st.labels) S.segs.forEach(([a, b]) => {
-      [[a, 'Start'], [b, 'Landung']].forEach(([k, txt]) => {
-        const i = idxAt(S.raw[k].t);
-        st.statics.push(viewer.entities.add({ position: cart[i],
-          point: { pixelSize: 9, color: CB.Color.fromCssColorString('#ffb020'), outlineColor: CB.Color.BLACK, outlineWidth: 1.5, disableDepthTestDistance: Number.POSITIVE_INFINITY },
-          label: { text: txt + ' ' + hhmm(S.raw[k].t), font: '600 13px Barlow, sans-serif', fillColor: CB.Color.WHITE, showBackground: true,
-            backgroundColor: CB.Color.fromCssColorString('#0d1418').withAlpha(0.8), pixelOffset: new CB.Cartesian2(0, -22),
-            disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new CB.DistanceDisplayCondition(0, 60000) } }));
-      });
-    });
-
-    // echte Position: Leuchtspur, Kamera
-    st.mark = viewer.entities.add({ position: pos,
-      // unsichtbarer Punkt: Cesium braucht einen Körper, um dem Objekt mit der Kamera zu folgen
-      point: { pixelSize: 1, color: CB.Color.WHITE.withAlpha(0.01) },
-      path: { leadTime: 0, trailTime: st.win ? Math.min(150, st.winBack) : 150, width: 6, resolution: 1,
-        material: new CB.PolylineGlowMaterialProperty({ glowPower: 0.22, color: CB.Color.fromCssColorString('#ffb020') }) },
-      viewFrom: new CB.Cartesian3(-160, -160, 80)
-    });
-    const c = viewer.clock;
-    c.startTime = times[0].clone(); c.stopTime = times[n - 1].clone();
-    if (CB.JulianDate.lessThan(c.currentTime, c.startTime) || CB.JulianDate.greaterThan(c.currentTime, c.stopTime)) c.currentTime = times[0].clone();
-    $('slider').max = n - 1;
-    paintSlider();
-    if (st.cam === 'follow') viewer.trackedEntity = st.mark;
-    status();
-    drawAirspace();
-    st.lastIdx = -1; ui();
-  }
-
-  // ---------- Hubschrauber als Modell-Primitive ----------
-  // --- Rotoren eigener Modelle drehen (Knoten wie „MainRotor“/„TailRotor“) ---
-  const RE_MAIN = /(main|haupt).*rotor|rotor.*(main|haupt)|^rotor$|mainrotor|hauptrotor|blades?$/i;
-  const RE_TAIL = /(tail|heck|anti).*rotor|rotor.*(tail|heck)|fenestron|tailrotor|heckrotor/i;
-  async function glbInfo(blob) {
-    try {
-      const buf = await blob.arrayBuffer(), dv = new DataView(buf);
-      if (dv.getUint32(0, true) !== 0x46546C67) return null;
-      const len = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
-      const names = (j.nodes || []).map(n => n.name).filter(Boolean);
-      return { names, anims: (j.animations || []).length };
-    } catch (e) { return null; }
-  }
-  function rotorNodes(m) {
-    const info = m && m.info; if (!info) return { main: '', tail: '' };
-    const auto = re => info.names.find(n => re.test(n) && !(re === RE_MAIN && RE_TAIL.test(n))) || '';
-    return { main: m.rotMain != null ? m.rotMain : auto(RE_MAIN), tail: m.rotTail != null ? m.rotTail : auto(RE_TAIL) };
-  }
-  function applySpin() {
-    st.spin = null;
-    const m = st.prim, mdl = st.models[st.slot];
-    if (!m || !m.ready || st.slot === 'std' || !mdl || !mdl.info) return;
-    const r = rotorNodes(mdl), list = [];
-    const add = (name, axis, rps) => { if (!name) return; const node = m.getNode(name); if (node) list.push({ node, axis, rps, orig: CB.Matrix4.clone(node.originalMatrix) }); };
-    // Cabri G2 dreht (von oben gesehen) im Uhrzeigersinn, Robinson R44 gegen den Uhrzeigersinn
-    add(r.main, 'y', st.slot === 'g2' ? -1.7 : 1.7);
-    add(r.tail, 'x', 7);
-    st.spin = list.length ? list : null;
-  }
-  const _rq = new CB.Matrix3(), _rq4 = new CB.Matrix4();
-  scene.preRender.addEventListener(() => {
-    if (!st.spin) return;
-    const t = performance.now() / 1000;
-    for (const s of st.spin) {
-      const ang = 2 * Math.PI * s.rps * t;
-      if (s.axis === 'y') CB.Matrix3.fromRotationY(ang, _rq); else if (s.axis === 'x') CB.Matrix3.fromRotationX(ang, _rq); else CB.Matrix3.fromRotationZ(ang, _rq);
-      CB.Matrix4.fromRotationTranslation(_rq, CB.Cartesian3.ZERO, _rq4);
-      s.node.matrix = CB.Matrix4.multiply(s.orig, _rq4, new CB.Matrix4());
-    }
-  });
-
-  function ensureModel(mdl) {
-    if (st.modelSrc === mdl.url) { if (st.prim) st.prim.scale = mdl.scale || 1; applySpin(); return; }
-    st.spin = null;
-    st.modelSrc = mdl.url;
-    if (st.prim) { scene.primitives.remove(st.prim); st.prim = null; }
-    CB.Model.fromGltfAsync({ url: mdl.url, minimumPixelSize: 54, maximumScale: 250, scale: mdl.scale || 1, cull: false, enableVerticalExaggeration: false }).then(m => {
-      if (st.modelSrc !== mdl.url) { m.destroy(); return; }
-      st.prim = scene.primitives.add(m); m.show = st.cam !== 'pov' || !!povInside();
-      if (st.cam === 'pov') scene.camera.frustum.near = povInside() ? 0.03 : 0.3;
-      m.readyEvent.addEventListener(() => { try { m.activeAnimations.addAll({ loop: CB.ModelAnimationLoop.REPEAT }); } catch (e) {} applySpin(); });
-    }).catch(e => msg('Modell konnte nicht geladen werden: ' + fmtErr(e), true));
-  }
-  const _enu = new CB.Matrix4(), _rot = new CB.Matrix3(), _rm = new CB.Matrix4(), _sc = new CB.Matrix4(), _hpr = new CB.HeadingPitchRoll();
-  scene.preRender.addEventListener(() => {
-    if (!st.prim || !st.S || !st.H) return;
-    const S = st.S, ms = CB.JulianDate.toDate(viewer.clock.currentTime).getTime(), f = Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
-    const a = Math.floor(f), b = Math.min(S.n - 1, a + 1), u = f - a, L = (arr) => arr[a] + (arr[b] - arr[a]) * u;
-    const p = CB.Cartesian3.fromDegrees(L(S.lon), L(S.lat), L(st.H));
-    CB.Transforms.eastNorthUpToFixedFrame(p, undefined, _enu);
-    _hpr.heading = L(S.hdg) - Math.PI / 2 + (st.yaw || 0); _hpr.pitch = L(S.pitch); _hpr.roll = L(S.roll);
-    CB.Matrix3.fromHeadingPitchRoll(_hpr, _rot);
-    CB.Matrix4.fromRotationTranslation(_rot, CB.Cartesian3.ZERO, _rm);
-    CB.Matrix4.multiply(_enu, _rm, _enu);
-    st.prim.modelMatrix = _enu;
-  });
-
-  // ---------- Lufträume ----------
-  function aspRefs() {
-    const S = st.S, k = st.terr ? st.k : 1;
-    const flatRef = S.segs.map(([a]) => S.raw[a].altS - 1).sort((x, y) => x - y)[0] || 0; // Platzhöhe MSL (≈)
-    let gEll = 0;
-    if (st.terr) { const g = st.terr.slice().sort((x, y) => x - y); gEll = g[Math.floor(g.length / 2)]; }
-    return { flatRef, gEll, k, gMSL: st.terr ? gEll - st.N : flatRef };
-  }
-  // MSL-Meter -> Darstellungshöhe
-  function aspH(l, R) {
-    if (st.terr) {
-      if (l.ref === 'GND') return R.gEll * R.k - 400;
-      if (l.ref === 'AGL') return R.gEll * R.k + l.v;
-      return l.v + st.N + R.gEll * (R.k - 1);
-    }
-    if (l.ref === 'GND') return -200;
-    if (l.ref === 'AGL') return l.v;
-    return l.v - R.flatRef;
-  }
-  function drawAirspace() {
-    st.aspEnts.forEach(e => viewer.entities.remove(e)); st.aspEnts = []; st.aspNear = [];
-    if (!st.asp || !st.S) { aspList(); return; }
-    const S = st.S; let w = 180, e = -180, s = 90, n = -90;
-    for (let i = 0; i < S.n; i += 20) { w = Math.min(w, S.lon[i]); e = Math.max(e, S.lon[i]); s = Math.min(s, S.lat[i]); n = Math.max(n, S.lat[i]); }
-    st.aspNear = st.asp.filter(a => Airspace.near(a, [w, s, e, n], 0.35) && Airspace.relevant(a, st.showE));
-    const R = aspRefs(); st.aspR = R;
-    if (st.showAsp) st.aspNear.forEach(a => {
-      const col = CB.Color.fromCssColorString(Airspace.color(a));
-      let lo = aspH(a.lo, R), hi = aspH(a.hi, R); if (hi <= lo) hi = lo + 50;
-      const pos = CB.Cartesian3.fromDegreesArray(a.ring.flat());
-      st.aspEnts.push(viewer.entities.add({ polygon: { hierarchy: pos, height: lo, extrudedHeight: hi,
-        material: col.withAlpha(0.09), outline: true, outlineColor: col.withAlpha(0.75) } }));
-      st.aspEnts.push(viewer.entities.add({ polyline: { positions: CB.Cartesian3.fromDegreesArrayHeights(a.ring.flatMap(c => [c[0], c[1], hi])), width: 2, material: col.withAlpha(0.9) } }));
-    });
-    aspList();
-  }
-  function aspList() {
-    const el = $('asplist');
-    if (!st.asp) { $('aspstat').textContent = 'Keine Luftraumdaten geladen.'; el.innerHTML = ''; return; }
-    $('aspstat').textContent = st.asp.length + ' Lufträume ' + (st.aspSrc === 'own' ? 'aus deiner Datei' : 'von der Seite mitgeliefert') + ', ' + st.aspNear.length + ' im Bereich dieses Flugs.';
-    $('aspdel').hidden = st.aspSrc !== 'own';
-    el.innerHTML = st.aspNear.slice(0, 60).map(a => '<li><i style="background:' + Airspace.color(a) + '"></i><b></b><span></span></li>').join('');
-    Array.from(el.children).forEach((li, i) => { const a = st.aspNear[i]; li.children[1].textContent = Airspace.label(a) + ' ' + a.name; li.children[2].textContent = a.lo.txt + ' – ' + a.hi.txt; });
-  }
-  function aspNow(i) {
-    const S = st.S; if (!st.aspNear.length || S.air[i] < 0.5) return '';
-    const R = st.aspR, alt = S.alt[i];
-    const hits = st.aspNear.filter(a => {
-      if (!Airspace.inside(a.ring, S.lon[i], S.lat[i])) return false;
-      return alt >= Airspace.toMSL(a.lo, R.gMSL) - 1 && alt <= Airspace.toMSL(a.hi, R.gMSL) + 1;
-    });
-    return hits.map(a => Airspace.label(a) + ' ' + a.name).join(' · ');
-  }
-  function loadAirspace(text) {
-    try {
-      const list = Airspace.parse(text);
-      st.asp = list; st.aspSrc = 'own'; DB.set('asp', JSON.stringify(list));
-      drawAirspace(); st.lastIdx = -1; ui();
-      msg(list.length + ' Lufträume geladen.');
-      setTimeout(() => { if ($('msg').textContent.endsWith('geladen.')) msg(''); }, 3500);
-    } catch (e) { msg('Luftraumdatei: ' + fmtErr(e), true); }
-  }
-
-  // ---------- Modelle ----------
-  function modelUi() {
-    $('mslot').value = st.slot;
-    const m = st.models[st.slot], own = st.slot !== 'std';
-    $('mown').hidden = !own;
-    if (own) {
-      $('mstat').textContent = m && m.url ? 'Eigenes Modell geladen (' + m.name + ').' : 'Noch kein Modell geladen. Bis dahin wird das Standardmodell gezeigt.';
-      $('myaw').value = String(m ? m.yaw || 0 : 0); $('mscale').value = m ? m.scale || 1 : 1;
-      const info = m && m.info, wrap = $('mrotwrap');
-      wrap.hidden = !info;
-      if (info) {
-        const r = rotorNodes(m), opts = sel => ['<option value="">keiner</option>'].concat(info.names.map(n => '<option></option>')).join('');
-        [['mrot', r.main], ['mtail', r.tail]].forEach(([id, val]) => {
-          const s = $(id); s.innerHTML = opts();
-          Array.from(s.options).slice(1).forEach((o, i) => { o.value = info.names[i]; o.textContent = info.names[i]; });
-          s.value = val || '';
-        });
-        $('mrotinfo').textContent = info.anims ? 'Das Modell bringt eine eigene Animation mit.' :
-          (r.main || r.tail ? 'Rotoren werden von der Seite gedreht' + (r.main ? ' – Hauptrotor: „' + r.main + '“' : '') + (r.tail ? ', Heckrotor: „' + r.tail + '“' : '') + '.' : 'Keine Rotor-Teile erkannt. Wähle sie oben aus, falls sie anders heißen.');
-      }
-    }
-  }
-  async function restoreModels() {
-    for (const s of ['r44', 'g2']) {
-      const r = await DB.get('model-' + s);
-      if (r && r.blob) st.models[s] = { url: URL.createObjectURL(r.blob), name: r.name, yaw: r.yaw || 0, scale: r.scale || 1, blob: r.blob, rotMain: r.rotMain, rotTail: r.rotTail, info: await glbInfo(r.blob) };
-    }
-    modelUi(); if (st.slot !== 'std' && st.models[st.slot]) rebuild();
-  }
-  function saveModelMeta() { const m = st.models[st.slot]; if (m) DB.set('model-' + st.slot, { blob: m.blob, name: m.name, yaw: m.yaw, scale: m.scale, rotMain: m.rotMain, rotTail: m.rotTail }); }
-
-  function legs() {
-    const S = st.S, sel = $('legs');
-    const d = new Date(S.t[0]);
-    $('title').textContent = st.name;
-    const durs = S.segs.map(([a, b]) => (S.raw[b].t - S.raw[a].t) / 60000);
-    $('sub').textContent = d.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }) +
-      ' · ' + S.segs.length + (S.segs.length === 1 ? ' Flug' : ' Flüge') + ' · ' + Math.round(durs.reduce((a, b) => a + b, 0)) + ' min in der Luft';
-    sel.innerHTML = '';
-    S.segs.forEach(([a, b], k) => {
-      const o = document.createElement('option'); o.value = k;
-      o.textContent = 'Flug ' + (k + 1) + ': ' + hhmm(S.raw[a].t) + '–' + hhmm(S.raw[b].t) + ' (' + Math.round(durs[k]) + ' min)';
-      sel.appendChild(o);
-    });
-    sel.hidden = S.segs.length < 2;
-  }
-
-  function paintSlider() {
-    const S = st.S, stops = [];
-    S.segs.forEach(([a, b]) => {
-      const pa = (S.raw[a].t - S.t0) / (S.t[S.n - 1] - S.t0) * 100, pb = (S.raw[b].t - S.t0) / (S.t[S.n - 1] - S.t0) * 100;
-      stops.push('transparent ' + pa + '%', 'rgba(90,209,255,.55) ' + pa + '%', 'rgba(90,209,255,.55) ' + pb + '%', 'transparent ' + pb + '%');
-    });
-    $('slider').style.backgroundImage = 'linear-gradient(90deg,' + (stops.length ? stops.join(',') : 'transparent,transparent') + ')';
-  }
-
-  // ---------- Zeit & UI ----------
-  function idxAt(ms) { const S = st.S; return Math.max(0, Math.min(S.n - 1, Math.round((ms - S.t0) / S.dt))); }
-  function curIdx() { return idxAt(CB.JulianDate.toDate(viewer.clock.currentTime).getTime()); }
-  function setTime(i) { viewer.clock.currentTime = st.times[i].clone(); st.lastIdx = -1; ui(); }
-  function hhmm(ms) { return new Date(ms).toLocaleTimeString('de-DE', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' }); }
-  function pad(v, d) { return isFinite(v) ? v.toFixed(d || 0) : '–'; }
-
-  function ui() {
-    const S = st.S; if (!S) return;
-    const i = curIdx(); if (i === st.lastIdx) return; st.lastIdx = i;
-    const d = new Date(S.t[i]);
-    $('tl').textContent = d.toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin' });
-    $('tu').textContent = d.toLocaleTimeString('de-DE', { timeZone: 'UTC' }) + ' UTC';
-    if (!$('slider').matches(':active')) $('slider').value = i;
-    const air = S.air[i] > 0.5;
-    $('alt').textContent = air ? pad(S.alt[i] * FT) : 'Boden';
-    $('agl').textContent = air && st.H ? pad((st.H[i] - st.gnd[i]) * FT) : '0';
-    $('gs').textContent = pad(S.gs[i] * KT);
-    const vs = air ? Math.round(S.vs[i] * FPM / 10) * 10 : 0;
-    $('vs').textContent = (vs > 0 ? '+' : '') + vs;
-    $('hdg').textContent = String(Math.round(((S.hdg[i] * 180 / Math.PI) % 360 + 360) % 360) || 360).padStart(3, '0');
-    const inA = aspNow(i); $('asp').textContent = inA; $('asp').hidden = !inA;
-    $('play').setAttribute('aria-label', viewer.clock.shouldAnimate ? 'Pause' : 'Abspielen');
-    $('play').classList.toggle('on', viewer.clock.shouldAnimate);
-  }
-  viewer.clock.onTick.addEventListener(c => {
-    if (c.shouldAnimate && st.times && CB.JulianDate.greaterThanOrEquals(c.currentTime, c.stopTime)) c.shouldAnimate = false;
-    ui();
-  });
-
-  // Kamera hinter dem Heli
-  scene.preRender.addEventListener(() => {
-    if (st.cam !== 'chase' || !st.mark) return;
-    const p = st.mark.position.getValue(viewer.clock.currentTime); if (!p) return;
-    const S = st.S, ms = CB.JulianDate.toDate(viewer.clock.currentTime).getTime(), f = (ms - S.t0) / S.dt;
-    const a = Math.max(0, Math.min(S.n - 1, Math.floor(f))), b = Math.min(S.n - 1, a + 1), u = Math.min(1, Math.max(0, f - a));
-    const h = S.hdg[a] + (S.hdg[b] - S.hdg[a]) * u;
-    scene.camera.lookAt(p, new CB.HeadingPitchRange(h, -0.32, st.chase));
-  });
-  st.chase = 95;
-
-  // ---------- Cockpit-Sicht (POV) ----------
-  st.povRoll = ls('povroll') !== '0'; st.povLook = { h: 0, p: 0 }; st.povIn = ls('povin') !== '0';
-  // Augpunkt im Modell (glTF-Koordinaten: x = links, y = oben, z = vorne; Meter). Pilot sitzt rechts.
-  const EYE_DEF = { g2: { x: -0.31, y: 0.93, z: 0.02 }, r44: { x: -0.32, y: 1.05, z: 0.5 } };
-  function eyeOf(slot) { try { const e = JSON.parse(ls('eye-' + slot) || 'null'); if (e) return e; } catch (e) {} return Object.assign({}, EYE_DEF[slot] || { x: -0.3, y: 1.0, z: 0.4 }); }
-  const povInside = () => st.povIn && st.slot !== 'std' && st.models[st.slot] && st.models[st.slot].url && st.prim;
-  const FOV0 = scene.camera.frustum.fov, NEAR0 = scene.camera.frustum.near;
-  function povPose() {
-    const S = st.S; if (!S || !st.H) return null;
-    const ms = CB.JulianDate.toDate(viewer.clock.currentTime).getTime(), f = Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
-    const a = Math.floor(f), b = Math.min(S.n - 1, a + 1), u = f - a, L = arr => arr[a] + (arr[b] - arr[a]) * u;
-    const hdg = L(S.hdg), pitch = L(S.pitch), roll = L(S.roll);
-    let pos;
-    if (povInside()) {
-      // im Modell sitzen: Augpunkt mit der Modellmatrix mitführen (glTF x/y/z -> Cesium vorne/links/oben)
-      const e = eyeOf(st.slot), sc = st.prim.scale || 1;
-      pos = CB.Matrix4.multiplyByPoint(st.prim.modelMatrix, new CB.Cartesian3(e.z * sc, e.x * sc, e.y * sc), new CB.Cartesian3());
-      return { pos, heading: hdg + st.povLook.h, pitch: pitch - 0.24 + st.povLook.p, roll: st.povRoll ? roll : 0 };
-    }
-    // ohne Innenraum: ca. 1,3 m über den Kufen, 0,9 m vor dem Mast
-    const base = CB.Cartesian3.fromDegrees(L(S.lon), L(S.lat), L(st.H));
-    const enu = CB.Transforms.eastNorthUpToFixedFrame(base);
-    const fwd = 0.9, up = 1.3;
-    const off = new CB.Cartesian3(Math.sin(hdg) * fwd, Math.cos(hdg) * fwd, up);
-    pos = CB.Matrix4.multiplyByPoint(enu, off, new CB.Cartesian3());
-    return { pos, heading: hdg + st.povLook.h, pitch: pitch * 0.8 - 0.14 + st.povLook.p, roll: st.povRoll ? roll * 0.85 : 0 };
-  }
-  scene.preRender.addEventListener(() => {
-    if (st.cam !== 'pov') return;
-    const P = povPose(); if (!P) return;
-    scene.camera.setView({ destination: P.pos, orientation: { heading: P.heading, pitch: P.pitch, roll: P.roll } });
-  });
-  // Umsehen per Ziehen, Doppeltipp = wieder nach vorne
-  (() => {
-    let drag = null;
-    const cv = scene.canvas;
-    cv.addEventListener('pointerdown', e => { if (st.cam === 'pov') drag = { x: e.clientX, y: e.clientY, h: st.povLook.h, p: st.povLook.p }; });
-    window.addEventListener('pointermove', e => {
-      if (!drag || st.cam !== 'pov') return;
-      const k = 1.6 / Math.max(300, cv.clientWidth);
-      st.povLook.h = Math.max(-2.6, Math.min(2.6, drag.h - (e.clientX - drag.x) * k * 1.4));
-      st.povLook.p = Math.max(-1.1, Math.min(0.6, drag.p + (e.clientY - drag.y) * k));
-    });
-    window.addEventListener('pointerup', () => { drag = null; });
-    cv.addEventListener('dblclick', () => { if (st.cam === 'pov') st.povLook = { h: 0, p: 0 }; });
-  })();
-
-  function setCam(m) {
-    st.cam = m;
-    const pov = m === 'pov';
-    if (st.prim) st.prim.show = !pov || !!povInside();
-    scene.camera.frustum.fov = pov ? 1.25 : FOV0;
-    scene.camera.frustum.near = pov ? (povInside() ? 0.03 : 0.3) : NEAR0;
-    if (pov) st.povLook = { h: 0, p: 0 };
-    document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === m));
-    viewer.trackedEntity = undefined;
-    scene.camera.lookAtTransform(CB.Matrix4.IDENTITY);
-    scene.screenSpaceCameraController.enableInputs = m !== 'chase' && m !== 'pov';
-    $('zoom').hidden = m !== 'chase';
-    if (m === 'follow' && st.mark) viewer.trackedEntity = st.mark;
-    if (m === 'overview' && st.bs) scene.camera.flyToBoundingSphere(st.bs, { duration: 1.2, offset: new CB.HeadingPitchRange(0, -0.75, st.bs.radius * 4) });
-  }
-
-  // ---------- Bedienung ----------
-  $('play').onclick = () => {
-    const c = viewer.clock;
-    if (!c.shouldAnimate && CB.JulianDate.greaterThanOrEquals(c.currentTime, c.stopTime)) c.currentTime = c.startTime.clone();
-    c.shouldAnimate = !c.shouldAnimate; st.lastIdx = -1; ui();
-  };
-  $('slider').oninput = e => setTime(+e.target.value);
-  document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
-    viewer.clock.multiplier = +b.dataset.sp;
-    document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b));
-  });
-  document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
-  $('zin').onclick = () => { st.chase = Math.max(30, st.chase * 0.75); };
-  $('zout').onclick = () => { st.chase = Math.min(1500, st.chase * 1.33); };
-  $('legs').onchange = e => { const k = +e.target.value; setTime(Math.max(0, idxAt(st.S.raw[st.S.segs[k][0]].t) - Math.round(20000 / st.S.dt))); };
-  $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
-  $('lfile').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
-  document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
-  document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
-  document.addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dragging'); openFile(e.dataTransfer.files[0]); });
-
-  $('gear').onclick = () => { $('sheet').hidden = !$('sheet').hidden; $('vsheet').hidden = true; $('token').value = ownToken; };
-  $('close').onclick = () => { $('sheet').hidden = true; };
-  $('save').onclick = () => {
-    ownToken = $('token').value.trim();
-    try { ownToken ? localStorage.setItem('ionToken', ownToken) : localStorage.removeItem('ionToken'); } catch (e) {}
-    token = ownToken || cfgToken;
-    setTerrain();
-  };
-  $('clear').onclick = () => { $('token').value = ''; $('save').onclick(); };
-  $('off').oninput = e => { st.extra = +e.target.value; $('offv').textContent = (st.extra > 0 ? '+' : '') + st.extra + ' m'; };
-  $('off').onchange = () => { rebuild(); };
-  $('exag').value = st.k; $('exagv').textContent = st.k.toFixed(1).replace('.', ',') + '×';
-  $('exag').oninput = e => { $('exagv').textContent = (+e.target.value).toFixed(1).replace('.', ',') + '×'; };
-  $('exag').onchange = e => { st.k = +e.target.value; ls('exag', String(st.k)); scene.verticalExaggeration = st.k; setContour(); status(); rebuild(); };
-  $('og3d').onchange = e => { st.g3d = e.target.checked; ls('g3d', st.g3d ? '1' : '0'); setPhoto(); };
-  $('opovin').checked = st.povIn;
-  $('opovin').onchange = e => { st.povIn = e.target.checked; ls('povin', st.povIn ? '1' : '0'); if (st.cam === 'pov') setCam('pov'); eyeUi(); };
-  function eyeUi() {
-    const own = st.slot !== 'std', e = eyeOf(st.slot), d = EYE_DEF[st.slot] || e;
-    $('eyewrap').hidden = !own || !st.povIn;
-    [['eyez', 'z'], ['eyey', 'y'], ['eyex', 'x']].forEach(([id, k]) => { $(id).value = Math.round((e[k] - d[k]) * 100); $(id + 'v').textContent = (Math.round((e[k] - d[k]) * 100) > 0 ? '+' : '') + Math.round((e[k] - d[k]) * 100) + ' cm'; });
-  }
-  [['eyez', 'z'], ['eyey', 'y'], ['eyex', 'x']].forEach(([id, k]) => {
-    $(id).oninput = ev => { const e = eyeOf(st.slot), d = EYE_DEF[st.slot] || e; e[k] = d[k] + ev.target.value / 100; ls('eye-' + st.slot, JSON.stringify(e)); eyeUi(); };
-  });
-  $('eyereset').onclick = () => { ls('eye-' + st.slot, null); eyeUi(); };
-  eyeUi();
-  $('opovroll').checked = st.povRoll;
-  $('opovroll').onchange = e => { st.povRoll = e.target.checked; ls('povroll', st.povRoll ? '1' : '0'); };
-  $('res').value = st.res;
-  $('res').onchange = e => { st.res = e.target.value; ls('res', st.res); applyRes(); };
-  $('win').value = st.winV; if ($('win').value !== st.winV) { setWin('0'); $('win').value = '0'; }
-  $('win').onchange = e => { setWin(e.target.value); ls('win', st.winV); rebuild(); };
-  [['owall', 'wall'], ['oplumb', 'plumb'], ['olabels', 'labels'], ['ocontour', 'contour']].forEach(([id, key]) => {
-    $(id).checked = st[key];
-    $(id).onchange = e => { st[key] = e.target.checked; ls(key, st[key] ? '1' : '0'); if (key === 'contour') setContour(); else rebuild(); };
-  });
-  $('aspfile').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadAirspace); e.target.value = ''; };
-  $('aspshow').checked = st.showAsp; $('aspE').checked = st.showE;
-  $('aspshow').onchange = e => { st.showAsp = e.target.checked; ls('showAsp', st.showAsp ? '1' : '0'); drawAirspace(); };
-  $('aspE').onchange = e => { st.showE = e.target.checked; ls('showE', st.showE ? '1' : '0'); drawAirspace(); st.lastIdx = -1; ui(); };
-  $('aspdel').onclick = () => { st.asp = null; st.aspSrc = null; DB.del('asp'); drawAirspace(); st.lastIdx = -1; ui(); loadDefaultAirspace(); };
-  // mitgelieferte Lufträume (airspace.geojson neben der Seite), wenn keine eigenen gespeichert sind
-  function loadDefaultAirspace() {
-    if (location.protocol === 'file:') return;
-    const url = CFG.airspaceUrl || 'airspace.geojson';
-    fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.text() : null).then(txt => {
-      if (!txt || st.aspSrc === 'own') return;
-      try { st.asp = Airspace.parse(txt); st.aspSrc = 'site'; drawAirspace(); st.lastIdx = -1; ui(); } catch (e) { console.warn('airspace.geojson:', e); }
-    }).catch(() => {});
-  }
-  $('mslot').onchange = e => { st.slot = e.target.value; ls('slot', st.slot); modelUi(); rebuild(); eyeUi(); if (st.cam === 'pov') setCam('pov'); };
-  $('mfile').onchange = e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    if (!/\.glb$/i.test(f.name)) { msg('Bitte eine .glb-Datei wählen (glTF als eine Datei).', true); return; }
-    const old = st.models[st.slot]; if (old && old.url) URL.revokeObjectURL(old.url);
-    const slot = st.slot;
-    st.models[slot] = { url: URL.createObjectURL(f), name: f.name, yaw: old ? old.yaw : 0, scale: old ? old.scale : 1, blob: f };
-    glbInfo(f).then(info => { if (st.models[slot]) st.models[slot].info = info; saveModelMeta(); modelUi(); rebuild(); });
-  };
-  [['mrot', 'rotMain'], ['mtail', 'rotTail']].forEach(([id, key]) => {
-    $(id).onchange = e => { const m = st.models[st.slot]; if (!m) return; m[key] = e.target.value; saveModelMeta(); modelUi(); applySpin(); };
-  });
-  $('myaw').onchange = e => { const m = st.models[st.slot]; if (!m) return; m.yaw = +e.target.value; saveModelMeta(); rebuild(); };
-  $('mscale').onchange = e => { const m = st.models[st.slot]; if (!m) return; m.scale = Math.max(0.01, +e.target.value || 1); saveModelMeta(); rebuild(); };
-  $('mdel').onclick = () => { const m = st.models[st.slot]; if (m && m.url) URL.revokeObjectURL(m.url); delete st.models[st.slot]; DB.del('model-' + st.slot); modelUi(); rebuild(); };
-
-
-  // ---------- Video-Export (WebCodecs, Bild für Bild) ----------
-  const FPS = 30;
-  const MUX = { mp4: 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js', webm: 'https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/build/webm-muxer.js' };
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Bibliothek konnte nicht geladen werden: ' + src)); document.head.appendChild(s); });
-  const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-  const lerp = (a, b, u) => a + (b - a) * u;
-  const angLerp = (a, b, u) => { let d = b - a; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); return a + d * u; };
-  const vid = { busy: false, cancel: false, url: null };
-
-  async function pickCodec(w, h) {
-    const base = { width: w, height: h, bitrate: Math.round(w * h * 30 * 0.14), framerate: FPS };
-    const list = [
-      { mux: 'mp4', mcodec: 'avc', cfg: { ...base, codec: 'avc1.640033', avc: { format: 'avc' } } },
-      { mux: 'mp4', mcodec: 'avc', cfg: { ...base, codec: 'avc1.4d0033', avc: { format: 'avc' } } },
-      { mux: 'mp4', mcodec: 'avc', cfg: { ...base, codec: 'avc1.42e033', avc: { format: 'avc' } } },
-      { mux: 'webm', mcodec: 'V_VP9', cfg: { ...base, codec: 'vp09.00.40.08' } },
-      { mux: 'webm', mcodec: 'V_VP8', cfg: { ...base, codec: 'vp8' } }
-    ];
-    for (const c of list) { try { const r = await VideoEncoder.isConfigSupported(c.cfg); if (r.supported) return c; } catch (e) {} }
-    return null;
-  }
-
-  function smoothArr(src, tau) {
-    const a = Float64Array.from(src); if (tau <= 1) return a; const al = 1 / tau;
-    for (let i = 1; i < a.length; i++) a[i] += (a[i - 1] - a[i]) * (1 - al);
-    for (let i = a.length - 2; i >= 0; i--) a[i] += (a[i + 1] - a[i]) * (1 - al);
-    return a;
-  }
-
-  function hudValues(i) {
-    const S = st.S, air = S.air[i] > 0.5, vs = air ? Math.round(S.vs[i] * FPM / 10) * 10 : 0;
-    return [
-      [air ? String(Math.round(S.alt[i] * FT)) : 'GND', 'ALT ft'],
-      [air && st.H ? String(Math.round((st.H[i] - st.gnd[i]) * FT)) : '0', st.terr ? 'AGL ft' : 'über Platz ft'],
-      [String(Math.round(S.gs[i] * KT)), 'GS kt'],
-      [(vs > 0 ? '+' : '') + vs, 'VS fpm'],
-      [String(Math.round(((S.hdg[i] * 180 / Math.PI) % 360 + 360) % 360) || 360).padStart(3, '0'), 'HDG']
-    ];
-  }
-
-  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-
-  function drawHud(ctx, W, Hh, i, phase, alpha, prog) {
-    const S = st.S, s = Math.min(W, Hh) / 1080, F = "'Barlow', 'Barlow Semi Condensed', system-ui, sans-serif";
-    const d = new Date(S.t[i]);
-    const date = d.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
-    ctx.save();
-    if (phase === 'title' && alpha > 0) {
-      ctx.globalAlpha = alpha;
-      const g = ctx.createLinearGradient(0, Hh * 0.55, 0, Hh); g.addColorStop(0, 'rgba(13,20,24,0)'); g.addColorStop(1, 'rgba(13,20,24,.75)');
-      ctx.fillStyle = g; ctx.fillRect(0, Hh * 0.55, W, Hh * 0.45);
-      ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
-      ctx.font = '700 ' + Math.round(84 * s) + 'px ' + F; ctx.fillText(st.name, 70 * s, Hh - 150 * s);
-      const segs = S.segs, a = segs[0][0], b = segs[segs.length - 1][1];
-      const mins = Math.round(segs.reduce((m, [x, y]) => m + (S.raw[y].t - S.raw[x].t), 0) / 60000);
-      ctx.font = '500 ' + Math.round(40 * s) + 'px ' + F; ctx.fillStyle = '#d6e2e8';
-      ctx.fillText(date + '  ·  ' + hhmm(S.raw[a].t) + '–' + hhmm(b >= 0 ? S.raw[b].t : S.t[S.n - 1]) + ' UTC  ·  ' + mins + ' min in der Luft', 70 * s, Hh - 90 * s);
-      ctx.fillStyle = '#ffb020'; ctx.fillRect(70 * s, Hh - 255 * s, 90 * s, 8 * s);
-    }
-    if (phase === 'follow' && alpha > 0 && $('vhud').checked) {
-      ctx.globalAlpha = alpha;
-      const vals = hudValues(i), bw = 150 * s, bh = 112 * s, x0 = 40 * s, y0 = Hh - bh - 40 * s;
-      rr(ctx, x0, y0, bw * vals.length + 20 * s, bh, 18 * s); ctx.fillStyle = 'rgba(13,20,24,.78)'; ctx.fill();
-      vals.forEach(([v, l], k) => {
-        const x = x0 + 22 * s + k * bw;
-        ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(46 * s) + 'px ' + F; ctx.fillText(v, x, y0 + 58 * s);
-        ctx.fillStyle = '#9fb0b8'; ctx.font = '500 ' + Math.round(22 * s) + 'px ' + F; ctx.fillText(l, x, y0 + 92 * s);
-      });
-      // Titel + Uhrzeit oben links
-      rr(ctx, 40 * s, 40 * s, 440 * s, 108 * s, 18 * s); ctx.fillStyle = 'rgba(13,20,24,.72)'; ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(40 * s) + 'px ' + F; ctx.fillText(st.name, 64 * s, 92 * s);
-      ctx.fillStyle = '#d6e2e8'; ctx.font = '500 ' + Math.round(26 * s) + 'px ' + F;
-      ctx.fillText(date + '  ' + d.toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin' }), 64 * s, 130 * s);
-      // Fortschritt
-      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, Hh - 8 * s, W, 8 * s);
-      ctx.fillStyle = '#ffb020'; ctx.fillRect(0, Hh - 8 * s, W * prog, 8 * s);
-    }
-    ctx.globalAlpha = 0.9; ctx.fillStyle = '#fff'; ctx.font = '500 ' + Math.round(18 * s) + 'px ' + F; ctx.textAlign = 'right';
-    if (st.tileset) {
-      // Google verlangt Logo + Datenquellen
-      const logo = googleLogo();
-      const dataTxt = 'Kartendaten: Google' + (vid.gcred ? ', ' + vid.gcred : '') + ' · Daten: ADS-B';
-      ctx.fillText(dataTxt, W - 24 * s, Hh - 22 * s);
-      if (logo && logo.complete && logo.naturalWidth) { const lh = 26 * s, lw = lh * logo.naturalWidth / logo.naturalHeight; ctx.drawImage(logo, 24 * s, Hh - 24 * s - lh, lw, lh); }
-      else { ctx.textAlign = 'left'; ctx.font = '700 ' + Math.round(24 * s) + 'px ' + F; ctx.fillText('Google', 24 * s, Hh - 22 * s); }
-    } else ctx.fillText('Luftbild: Esri, Maxar · Gelände: Cesium · Daten: ADS-B', W - 24 * s, Hh - 22 * s);
-    ctx.restore();
-  }
-
-  function googleLogo() {
-    if (vid.logo !== undefined) return vid.logo;
-    vid.logo = null;
-    const img = Array.from(document.querySelectorAll('.cesium-widget-credits img, .cesium-credit-lightbox img')).find(i => /google/i.test(i.src + ' ' + (i.alt || '') + ' ' + (i.title || '')));
-    if (img) { const c = new Image(); c.crossOrigin = 'anonymous'; c.src = img.src; vid.logo = c; }
-    return vid.logo;
-  }
-  async function exportVideo() {
-    if (vid.busy || !st.S) return;
-    if (!window.VideoEncoder || !window.VideoFrame) { vmsg('Dieser Browser kann keine Videos erzeugen (WebCodecs fehlt). Bitte aktuellen Chrome, Edge oder Safari ab Version 17 nutzen.', true); return; }
-    const [W, Hh] = $('vfmt').value.split('x').map(Number), LEN = +$('vlen').value, portrait = Hh > W;
-    const codec = await pickCodec(W, Hh);
-    if (!codec) { vmsg('Kein passender Video-Encoder in diesem Browser gefunden.', true); return; }
-    try { if (codec.mux === 'mp4' && !window.Mp4Muxer) await loadScript(MUX.mp4); if (codec.mux === 'webm' && !window.WebMMuxer) await loadScript(MUX.webm); }
-    catch (e) { vmsg(fmtErr(e), true); return; }
-
-    const S = st.S, legI = Math.max(0, +$('legs').value || 0), [sa, sb] = S.segs[Math.min(legI, S.segs.length - 1)];
-    const tStart = Math.max(S.t0, S.raw[sa].t - 12000), tEnd = Math.min(S.t[S.n - 1], S.raw[sb].t + 8000);
-    const dIntro = 4, dTrans = 3.5, dOut = 3.5, dFollow = Math.max(8, LEN - dIntro - dTrans - dOut);
-    const N = Math.round(LEN * FPS);
-    const idxF = ms => Math.max(0, Math.min(S.n - 1, (ms - S.t0) / S.dt));
-    const at = (arr, ms) => { const f = idxF(ms), a = Math.floor(f), b = Math.min(S.n - 1, a + 1); return arr[a] + (arr[b] - arr[a]) * (f - a); };
-    const heliPos = ms => st.mark.position.getValue(CB.JulianDate.fromDate(new Date(ms)));
-    const ovRange = st.bs.radius * (portrait ? 3.6 : 2.5), ovPitch = -0.68;
-    // --- Kameraregie nach Zeitraffer ---
-    // F = wie viele Flugsekunden pro Videosekunde vergehen
-    const F = Math.max(1, (tEnd - tStart) / 1000 / dFollow);
-    const tau = videoSec => videoSec * F * 1000 / S.dt;        // Glättung in Videozeit -> Rasterpunkte
-    const fov = scene.camera.frustum.fov || 1.0, aspect = W / Hh;
-    const hfov = aspect >= 1 ? 2 * Math.atan(Math.tan(fov / 2) * aspect) : fov;   // horizontaler Blickwinkel
-    const viewW = r => 2 * r * Math.tan(hfov / 2);
-    const FLOW = portrait ? 0.22 : 0.28;                         // Anteil der Bildbreite, der pro Videosekunde vorbeiziehen darf
-    const Rmin = portrait ? 95 : 72, Rmax = Math.max(Rmin * 2, st.bs.radius * 1.5);
-    const gsS = smoothArr(S.gs, tau(4));
-    const logR = new Float64Array(S.n);
-    for (let i = 0; i < S.n; i++) {
-      const v = Math.max(gsS[i], 12) * F;                         // Bodenstrecke pro Videosekunde (m)
-      const r = v / (FLOW * viewW(1));
-      logR[i] = Math.log(Math.min(Rmax, Math.max(Rmin, r)));
-    }
-    const logRs = smoothArr(logR, tau(2.5));
-    const pLon = smoothArr(S.lon, tau(0.5)), pLat = smoothArr(S.lat, tau(0.5)), pH = smoothArr(st.H, tau(0.8));
-    const far = r => Math.min(1, Math.max(0, Math.log(r / Rmin) / Math.log(Math.max(Rmin * 1.01, Math.min(Rmax, 12000)) / Rmin)));
-    // --- Blickrichtung: bevorzugt von Süden (Kamera schaut nach Norden, Heading 0) ---
-    // Gedreht wird nur, wenn der Heli längere Zeit klar in eine Richtung fliegt und die Kamera nah ist.
-    // Kreise/Kurvenserien heben sich im gemittelten Geschwindigkeitsvektor auf -> keine Drehung.
-    const vx = new Float64Array(S.n), vy = new Float64Array(S.n);
-    for (let i = 0; i < S.n; i++) { const a = Math.max(0, i - 1), b = Math.min(S.n - 1, i + 1), d = (S.t[b] - S.t[a]) / 1000 || 1; vx[i] = (S.x[b] - S.x[a]) / d; vy[i] = (S.y[b] - S.y[a]) / d; }
-    const vxS = smoothArr(vx, tau(5)), vyS = smoothArr(vy, tau(5)), spS = smoothArr(S.gs, tau(5));
-    const Nf = Math.max(2, Math.round(dFollow * FPS));
-    const fMs = f => lerp(tStart, tEnd, Math.min(1, Math.max(0, f / Nf)));
-    // Regel: Kamera steht im Süden (Blick nach Norden). Nur wenn der Heli bei naher Ansicht
-    // mindestens HOLD lang gerade auf die Kamera zufliegt, wechselt sie hinter ihn (Vierteldrehungen).
-    // Ist das vorbei, kehrt sie in den Süden zurück. Kreise heben sich im gemittelten Vektor auf.
-    const HOLD = 4 * FPS, COS_TOWARD = Math.cos(55 * Math.PI / 180);
-    const azSel = new Float64Array(Nf + 1);
-    const snap = c => Math.round(c / (Math.PI / 2)) * (Math.PI / 2);
-    let cur = 0, cntToward = 0, cntFree = 0;
-    for (let f = 0; f <= Nf; f++) {
-      const ms = fMs(f), mx = at(vxS, ms), my = at(vyS, ms), sp = Math.max(1, at(spS, ms));
-      const rel = Math.min(1, Math.hypot(mx, my) / sp);           // 1 = gerader Flug, ~0 = Kreise
-      const course = Math.atan2(mx, my);                           // Kurs (0 = Nord, im Uhrzeigersinn)
-      const near = 1 - far(Math.exp(at(logRs, ms)));
-      const steady = rel > 0.55 && near > 0.3;
-      const toward = az => steady && Math.cos(course - az - Math.PI) > COS_TOWARD;
-      if (toward(cur)) { cntToward++; } else cntToward = 0;
-      if (cur !== 0 && !toward(0)) cntFree++; else cntFree = 0;
-      if (cntToward >= HOLD) { cur = snap(course); cntToward = 0; cntFree = 0; }
-      else if (cntFree >= HOLD) { cur = 0; cntFree = 0; }
-      azSel[f] = cur;
-    }
-    // stetig machen und weich überblenden (~2,5 s Video)
-    for (let f = 1; f <= Nf; f++) { let d = azSel[f] - azSel[f - 1]; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); azSel[f] = azSel[f - 1] + d; }
-    const camAz = smoothArr(azSel, 2.5 * FPS);
-    st.vidAz = camAz;
-    const azAt = ms => { const f = (ms - tStart) / (tEnd - tStart) * Nf, a = Math.max(0, Math.min(Nf, Math.floor(f))), b = Math.min(Nf, a + 1); return camAz[a] + (camAz[b] - camAz[a]) * Math.min(1, Math.max(0, f - a)); };
-    const chase = ms => {
-      const r = Math.exp(at(logRs, ms)), s = far(r);
-      return {
-        tgt: CB.Cartesian3.fromDegrees(at(pLon, ms), at(pLat, ms), at(pH, ms)),
-        h: azAt(ms) + 0.35,
-        p: lerp(-0.27, -0.82, Math.pow(s, 0.8)),
-        r
-      };
-    };
-    st.vidInfo = 'Zeitraffer ' + Math.round(F) + '×, Kameraabstand ' + Math.round(Math.exp(Math.min(...logRs.filter((x, i) => S.t[i] >= tStart && S.t[i] <= tEnd)))) + '–' + Math.round(Math.exp(Math.max(...logRs.filter((x, i) => S.t[i] >= tStart && S.t[i] <= tEnd)))) + ' m';
-    const ov = u => ({ tgt: st.bs.center, h: camAz[0] - 0.25 + 0.6 * u, p: ovPitch, r: ovRange });
-    const mix = (A, B, u, ut) => ({ tgt: CB.Cartesian3.lerp(A.tgt, B.tgt, ut == null ? u : ut, new CB.Cartesian3()), h: angLerp(A.h, B.h, u), p: lerp(A.p, B.p, u), r: Math.exp(lerp(Math.log(A.r), Math.log(B.r), u)) });
-
-    // Zustand sichern, Szene auf Videogröße umstellen
-    const map = $('map'), saved = { style: map.getAttribute('style') || '', cam: st.cam, anim: viewer.clock.shouldAnimate, time: viewer.clock.currentTime.clone(), rs: viewer.resolutionScale };
-    vid.busy = true; vid.cancel = false;
-    $('vform').hidden = true; $('vres').hidden = true; $('vrun').hidden = false; $('vbar').style.width = '0%';
-    document.body.classList.add('exporting');
-    setCam('export');
-    scene.screenSpaceCameraController.enableInputs = false;
-    viewer.clock.shouldAnimate = false;
-    viewer.useDefaultRenderLoop = false;
-    map.setAttribute('style', 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + Hh + 'px');
-    viewer.resolutionScale = 1 / (window.devicePixelRatio || 1);
-    viewer.resize();
-    const minPx = st.prim ? st.prim.minimumPixelSize : 54;
-    if (st.prim) st.prim.minimumPixelSize = Math.round(70 * Math.min(W, Hh) / 720);
-    const comp = document.createElement('canvas'); comp.width = W; comp.height = Hh;
-    const ctx = comp.getContext('2d');
-    let muxer, target, encErr = null;
-    if (codec.mux === 'mp4') { target = new Mp4Muxer.ArrayBufferTarget(); muxer = new Mp4Muxer.Muxer({ target, video: { codec: 'avc', width: W, height: Hh }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' }); }
-    else { target = new WebMMuxer.ArrayBufferTarget(); muxer = new WebMMuxer.Muxer({ target, video: { codec: codec.mcodec, width: W, height: Hh, frameRate: FPS }, firstTimestampBehavior: 'offset' }); }
-    const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
-    enc.configure(codec.cfg);
-    vid.logo = undefined; googleLogo();
-    vid.gcred = st.tileset ? Array.from(document.querySelectorAll('.cesium-widget-credits .cesium-credit-textContainer *, .cesium-widget-credits span')).map(x => x.textContent.trim()).filter(x => x && !/Esri|Cesium|Data attribution/i.test(x)).slice(0, 3).join(', ') : '';
-    const t0 = performance.now();
-    try {
-      for (let i = 0; i < N; i++) {
-        if (vid.cancel) throw new Error('abgebrochen');
-        if (encErr) throw encErr;
-        const T = i / FPS;
-        let ms, pose, phase = 'follow', alpha = 1, wait = 200;
-        if (T < dIntro) {
-          ms = tStart; pose = ov(T / dIntro); phase = 'title'; alpha = Math.min(1, T / 0.6, (dIntro + dTrans * 0.4 - T) / 0.8); if (i === 0) wait = 6000;
-        } else if (T < dIntro + dTrans) {
-          const u = ease((T - dIntro) / dTrans); ms = tStart; pose = mix(ov(1), chase(tStart), u, ease(Math.min(1, (T - dIntro) / dTrans * 1.8)));
-          phase = u < 0.4 ? 'title' : 'follow'; alpha = u < 0.4 ? 1 - u / 0.4 : (u - 0.4) / 0.6; wait = 400;
-        } else if (T < dIntro + dTrans + dFollow) {
-          const u = (T - dIntro - dTrans) / dFollow; ms = lerp(tStart, tEnd, u); pose = chase(ms);
-        } else {
-          const u = ease((T - dIntro - dTrans - dFollow) / dOut); ms = tEnd; pose = mix(chase(tEnd), ov(1), u, ease(Math.max(0, ((T - dIntro - dTrans - dFollow) / dOut - 0.45) / 0.55)));
-          phase = u > 0.5 ? 'title' : 'follow'; alpha = u > 0.5 ? (u - 0.5) / 0.5 : 1 - u / 0.5; wait = 400;
-        }
-        viewer.clock.currentTime = CB.JulianDate.fromDate(new Date(ms));
-        scene.camera.lookAt(pose.tgt, new CB.HeadingPitchRange(pose.h, pose.p, pose.r));
-        // rendern, bis die Kacheln da sind (begrenzt)
-        const w0 = performance.now();
-        viewer.render();
-        const loaded = () => (st.tileset ? st.tileset.tilesLoaded : scene.globe.tilesLoaded);
-        while (!loaded() && performance.now() - w0 < (st.tileset ? wait * 2.5 : wait)) { await sleep(12); viewer.render(); }
-        ctx.drawImage(scene.canvas, 0, 0, W, Hh);
-        drawHud(ctx, W, Hh, Math.round(idxF(ms)), phase, alpha, (ms - tStart) / (tEnd - tStart));
-        const frame = new VideoFrame(comp, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
-        enc.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
-        frame.close();
-        while (enc.encodeQueueSize > 3) await sleep(4);
-        if (i % 3 === 0) {
-          const el = (performance.now() - t0) / 1000, rest = el / (i + 1) * (N - i - 1);
-          $('vbar').style.width = (100 * (i + 1) / N).toFixed(1) + '%';
-          $('vtxt').textContent = 'Bild ' + (i + 1) + ' von ' + N + ' · noch ca. ' + (rest > 90 ? Math.round(rest / 60) + ' min' : Math.round(rest) + ' s');
-          await sleep(0);
-        }
-      }
-      await enc.flush(); muxer.finalize();
-      const type = codec.mux === 'mp4' ? 'video/mp4' : 'video/webm';
-      const blob = new Blob([target.buffer], { type });
-      if (vid.url) URL.revokeObjectURL(vid.url);
-      vid.url = URL.createObjectURL(blob);
-      const fname = ('Replay ' + st.name + ' ' + new Date(S.t[0]).toISOString().slice(0, 10)).replace(/[^\w\-. ]+/g, '').replace(/\s+/g, '-') + '.' + codec.mux;
-      vid.file = new File([blob], fname, { type });
-      $('vvideo').src = vid.url; $('vdl').href = vid.url; $('vdl').download = fname;
-      $('vshare').hidden = !(navigator.canShare && navigator.canShare({ files: [vid.file] }));
-      $('vinfo').textContent = fname + ' · ' + (blob.size / 1e6).toFixed(1) + ' MB · ' + W + '×' + Hh + ' · ' + LEN + ' s · ' + st.vidInfo;
-      $('vres').hidden = false;
-    } catch (e) {
-      vmsg(String(e && e.message) === 'abgebrochen' ? 'Export abgebrochen.' : 'Video-Export fehlgeschlagen: ' + fmtErr(e), String(e && e.message) !== 'abgebrochen');
-      $('vform').hidden = false;
-    } finally {
-      try { if (enc.state !== 'closed') enc.close(); } catch (e) {}
-      if (st.prim) st.prim.minimumPixelSize = minPx;
-      map.setAttribute('style', saved.style);
-      viewer.useDefaultRenderLoop = true;
-      applyRes(); viewer.resize();
-      scene.camera.lookAtTransform(CB.Matrix4.IDENTITY);
-      document.body.classList.remove('exporting');
-      viewer.clock.currentTime = saved.time;
-      $('vrun').hidden = true; vid.busy = false;
-      setCam(saved.cam === 'export' ? 'overview' : saved.cam);
-    }
-  }
-  function vmsg(t, err) { const m = $('vmsg'); m.textContent = t; m.className = err ? 'verr' : ''; m.hidden = !t; }
-
-  $('vid').onclick = () => { $('vsheet').hidden = false; $('sheet').hidden = true; vmsg(''); if (!vid.busy) { $('vform').hidden = false; } };
-  $('vclose').onclick = () => { if (!vid.busy) $('vsheet').hidden = true; };
-  $('vstart').onclick = () => { vmsg(''); exportVideo(); };
-  $('vcancel').onclick = () => { vid.cancel = true; };
-  $('vagain').onclick = () => { $('vres').hidden = true; $('vform').hidden = false; };
-  $('vshare').onclick = () => { navigator.share({ files: [vid.file], title: 'Flug-Replay ' + st.name }).catch(() => {}); };
-  if (window.innerWidth < 900) $('vfmt').value = '1280x720';
-
-  $('loading').remove();
-  // Start: Upload-Aufforderung statt Beispielflug
-  scene.camera.setView({ destination: CB.Cartesian3.fromDegrees(9.6, 47.2, 1400000), orientation: { heading: 0, pitch: -1.15, roll: 0 } });
-  lastUi();
-  setTerrain();
-  setPhoto();
-  modelUi(); restoreModels();
-  DB.get('asp').then(t => {
-    if (t) { try { st.asp = JSON.parse(t); st.aspSrc = 'own'; drawAirspace(); return; } catch (e) {} }
-    loadDefaultAirspace();
-  });
-  if (location.protocol === 'file:') msg('Die Datei ist lokal geöffnet (file://). So kann Cesium Erde und Spur nicht berechnen. Bitte über eine Webadresse öffnen, z. B. GitHub Pages.', true);
-}
-
-  } catch (e) { console.error(e); const l = document.getElementById('loading'); if (l) l.textContent = 'Fehler: ' + fmtErr(e); else showErr('Fehler: ' + fmtErr(e)); }
-}
-</script>
-</body>
+    <div id="export" class="drawer panel" hidden>
+      <div class="drawer-handle"></div>
+      <div class="drawer-header">
+        <h2>Video exportieren</h2>
+        <button id="close-export" class="close-button" aria-label="Schließen">
+          <svg class="icon"><use href="#icon-close" /></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <p id="export-message" hidden></p>
+        <div id="export-form">
+          <div class="group">
+            <h3>Ablauf</h3>
+            <p>
+              Übersicht → Anflug hinter den Hubschrauber → Begleitung vom Abheben bis zur Landung → zurück in die
+              Übersicht. Kameraabstand und Zeitraffer passen sich der Videolänge an.
+            </p>
+          </div>
+          <div class="group">
+            <h3>Format</h3>
+            <div class="two-columns">
+              <label>
+                Bildformat
+                <select id="export-format" class="input">
+                  <option value="1920x1080">Quer 1920×1080</option>
+                  <option value="1280x720">Quer 1280×720</option>
+                  <option value="1080x1920">Hoch 1080×1920</option>
+                  <option value="1080x1080">Quadrat 1080²</option>
+                </select>
+              </label>
+              <label>
+                Länge
+                <select id="export-length" class="input">
+                  <option value="30">30 Sekunden</option>
+                  <option value="45" selected>45 Sekunden</option>
+                  <option value="60">1 Minute</option>
+                  <option value="90">90 Sekunden</option>
+                  <option value="120">2 Minuten</option>
+                </select>
+              </label>
+            </div>
+            <label class="switch-row">
+              <span>
+                Flugwerte einblenden
+                <small>Höhe, Geschwindigkeit, Uhrzeit</small>
+              </span>
+              <input id="export-instruments" type="checkbox" checked />
+            </label>
+          </div>
+          <p class="note">
+            Bei mehreren Flügen wird der oben ausgewählte verwendet. Spur, Lufträume und Gelände erscheinen wie gerade
+            eingestellt. Das Video wird Bild für Bild auf deinem Gerät berechnet.
+          </p>
+          <div class="button-row"><button id="export-start" class="primary">Video erstellen</button></div>
+        </div>
+        <div id="export-progress" hidden>
+          <div class="group">
+            <h3>Video wird berechnet …</h3>
+            <div id="export-track"><div id="export-bar"></div></div>
+            <div id="export-progress-text">Vorbereitung …</div>
+            <p>Bitte die Seite geöffnet lassen und das Gerät nicht sperren.</p>
+            <div class="button-row"><button id="export-cancel">Abbrechen</button></div>
+          </div>
+        </div>
+        <div id="export-result" hidden>
+          <video id="export-video" controls playsinline></video>
+          <p id="export-info" class="note"></p>
+          <div class="button-row">
+            <a id="export-download" class="button-link" href="#">Speichern</a>
+            <button id="export-share" hidden>Teilen</button>
+            <button id="export-again">Neues Video</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
 </html>
-

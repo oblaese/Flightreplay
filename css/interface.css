@@ -1,0 +1,651 @@
+/* Bedienelemente über der Karte: Kopfzeile, Instrumente, Steuerung */
+#top-bar {
+  position: fixed;
+  top: calc(10px + var(--safe-top));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#top-bar > *,
+#top-row > * {
+  pointer-events: auto;
+}
+
+#top-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  pointer-events: none;
+}
+
+/* Flugstreifen */
+#flight-strip {
+  position: relative;
+  flex: 0 1 380px;
+  padding: 7px 12px 8px 19px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+#flight-strip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--amber);
+}
+
+#flight-strip::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+#flight-title {
+  font: 700 19px/1.05 var(--font-condensed);
+}
+
+#flight-subtitle {
+  color: var(--text-soft);
+  font-size: 12.5px;
+  margin-top: 1px;
+}
+
+#terrain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-soft);
+}
+
+#terrain-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+}
+
+#terrain-badge.active {
+  color: #bff3d6;
+}
+
+#terrain-badge.active::before {
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(61, 220, 132, 0.7);
+}
+
+#flight-select {
+  margin-top: 7px;
+  width: 100%;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 9px;
+  font-size: 14px;
+}
+
+#flight-select option {
+  color: #111;
+}
+
+/* Werkzeug-Cluster */
+#toolbar {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  margin-left: auto;
+}
+
+.tool-button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 12px;
+  color: var(--text);
+}
+
+.tool-button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.tool-button + .tool-button {
+  position: relative;
+}
+
+.tool-button + .tool-button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 1px;
+  background: var(--line);
+}
+
+.tool-button .icon {
+  width: 19px;
+  height: 19px;
+}
+
+label.tool-button input {
+  display: none;
+}
+
+/* Instrumente */
+#instruments {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 4px;
+  padding: 4px;
+  cursor: pointer;
+}
+
+#instruments > div {
+  background: var(--well);
+  border-radius: 9px;
+  padding: 3px 8px 4px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+#instruments b {
+  display: block;
+  font: 600 19px/1.05 var(--font-condensed);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #f3fbff;
+}
+
+#instruments span {
+  font-size: 10.5px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+#instruments > div:first-child b {
+  color: var(--amber);
+}
+
+#airspace-now {
+  max-width: 100%;
+  padding: 7px 12px 7px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-color: rgba(255, 77, 109, 0.55);
+  position: relative;
+}
+
+#airspace-now::before {
+  content: 'Luftraum ';
+  color: #ff9aac;
+  font-weight: 500;
+}
+
+#message {
+  max-width: 520px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--panel-top);
+}
+
+#message.error {
+  border: 1px solid var(--red);
+  color: #ffd9d4;
+}
+
+@media (max-width: 420px) {
+  #instruments b {
+    font-size: 17px;
+  }
+  #instruments > div {
+    padding: 3px 6px 4px;
+  }
+}
+
+/* Konsole */
+#controls {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + var(--safe-bottom));
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 10px 9px;
+  z-index: 5;
+}
+
+.timeline-track {
+  position: relative;
+  height: 28px;
+  margin: 0 30px 8px 0;
+  border-radius: 9px;
+  background: var(--well);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.timeline-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 4.166%);
+  mask: linear-gradient(180deg, #000 0 22%, transparent 22% 78%, #000 78%);
+  -webkit-mask: linear-gradient(180deg, #000 0 22%, transparent 22% 78%, #000 78%);
+}
+
+#timeline {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent no-repeat;
+  cursor: pointer;
+}
+
+#timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 5px;
+  height: 28px;
+  border-radius: 3px;
+  background: var(--amber);
+  box-shadow: 0 0 10px rgba(255, 176, 32, 0.8);
+}
+
+#timeline::-moz-range-thumb {
+  width: 5px;
+  height: 28px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--amber);
+  box-shadow: 0 0 10px rgba(255, 176, 32, 0.8);
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#play {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: radial-gradient(circle at 35% 30%, #ffd27a, var(--amber) 60%, #d98a00);
+  color: #1b1205;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  box-shadow:
+    0 0 0 4px rgba(255, 176, 32, 0.16),
+    0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+#play .icon {
+  width: 19px;
+  height: 19px;
+}
+
+#clock {
+  flex: 1;
+  line-height: 1.1;
+}
+
+#time-local {
+  font: 600 22px var(--font-condensed);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+#time-utc {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented {
+  display: flex;
+  background: var(--well);
+  border-radius: 11px;
+  padding: 3px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.segmented button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.segmented .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.segmented button.active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+  color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+#camera-row {
+  margin-top: 8px;
+}
+
+#camera-row .segmented {
+  flex: 1;
+}
+
+#camera-row .segmented button {
+  flex: 1;
+}
+
+#chase-zoom {
+  display: flex;
+  gap: 6px;
+}
+
+#toggle-controls {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+#toggle-controls .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+  transition: transform 0.2s;
+}
+
+#toggle-controls:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+
+/* Konsole verkleinert: eine Zeile mit Play, Zeitleiste, Uhrzeit */
+body.controls-mini #controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 40px 6px 8px;
+  max-width: 560px;
+}
+
+body.controls-mini #controls .control-row {
+  display: contents;
+}
+
+body.controls-mini #controls .timeline-track {
+  order: 1;
+  flex: 1;
+  margin: 0;
+  height: 24px;
+}
+
+body.controls-mini #timeline::-webkit-slider-thumb {
+  height: 24px;
+}
+
+body.controls-mini #play {
+  order: 0;
+  width: 38px;
+  height: 38px;
+  box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.14);
+}
+
+body.controls-mini #clock {
+  order: 2;
+  flex: none;
+}
+
+body.controls-mini #time-local {
+  font-size: 17px;
+}
+
+body.controls-mini #time-utc {
+  display: none;
+}
+
+body.controls-mini #controls .segmented,
+body.controls-mini #controls #camera-row,
+body.controls-mini #controls #chase-zoom {
+  display: none;
+}
+
+body.controls-mini #toggle-controls {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+body.controls-mini #toggle-controls .icon {
+  transform: rotate(180deg);
+}
+
+/* Flugstreifen verkleinert */
+body.strip-mini #flight-subtitle,
+body.strip-mini #flight-select {
+  display: none;
+}
+
+body.strip-mini #flight-strip {
+  flex-basis: auto;
+  padding-right: 14px;
+}
+
+body.strip-mini #terrain-badge {
+  font-size: 0;
+  gap: 0;
+  margin: 0 0 0 8px;
+  vertical-align: 2px;
+}
+
+body.strip-mini #flight-title {
+  display: inline;
+}
+
+/* Instrumente verkleinert: nur Höhe und Geschwindigkeit */
+body.instruments-mini #instruments > div:nth-child(2),
+body.instruments-mini #instruments > div:nth-child(4),
+body.instruments-mini #instruments > div:nth-child(5) {
+  display: none;
+}
+
+body.instruments-mini #instruments {
+  grid-template-columns: repeat(2, auto);
+}
+
+/* Alles ausgeblendet: nur Werkzeug-Cluster mit Mini-Play */
+#mini-play {
+  display: none;
+}
+
+body.ui-hidden #flight-strip,
+body.ui-hidden #instruments,
+body.ui-hidden #airspace-now,
+body.ui-hidden #controls,
+body.ui-hidden #open-export,
+body.ui-hidden #open-settings,
+body.ui-hidden label.tool-button {
+  display: none !important;
+}
+
+body.ui-hidden #mini-play {
+  display: grid;
+}
+
+body.ui-hidden #toggle-interface {
+  color: var(--amber);
+}
+
+/* Seitenleiste: große Bildschirme und Querformat – Instrumente senkrecht am linken Rand */
+@media (min-width: 1100px), (orientation: landscape) and (max-height: 560px) {
+  #instruments {
+    grid-template-columns: auto !important;
+    position: fixed;
+    left: 10px;
+    top: calc(50% - 20px);
+    transform: translateY(-50%);
+  }
+  #instruments > div {
+    min-width: 86px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #top-bar {
+    top: calc(6px + var(--safe-top));
+  }
+  #flight-strip {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  #flight-subtitle {
+    display: none;
+  }
+  #instruments {
+    top: calc(58px + var(--safe-top)) !important;
+    transform: none !important;
+    gap: 3px;
+    padding: 3px;
+  }
+  #instruments b {
+    font-size: 15px;
+  }
+  #instruments span {
+    font-size: 9.5px;
+  }
+  #instruments > div {
+    min-width: 70px;
+    padding: 1px 7px 2px;
+  }
+  #controls {
+    bottom: calc(6px + var(--safe-bottom));
+    max-width: 780px;
+  }
+  body:not(.controls-mini) #controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 7px;
+  }
+  body:not(.controls-mini) #controls .control-row {
+    display: contents;
+  }
+  body:not(.controls-mini) #controls .timeline-track {
+    flex: 1 0 100%;
+    margin: 0 30px 0 0;
+    height: 24px;
+  }
+  body:not(.controls-mini) #play {
+    width: 38px;
+    height: 38px;
+  }
+  body:not(.controls-mini) #time-local {
+    font-size: 18px;
+  }
+  body:not(.controls-mini) #time-utc {
+    display: none;
+  }
+  body:not(.controls-mini) #camera-row {
+    margin: 0;
+    flex: 1;
+  }
+  body:not(.controls-mini) #camera-row .segmented .icon {
+    display: none;
+  }
+  .segmented button {
+    height: 32px;
+    padding: 0 8px;
+  }
+  .cesium-viewer-bottom {
+    bottom: calc(92px + var(--safe-bottom)) !important;
+  }
+}
+
+#chase-zoom button {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+@media (min-width: 2200px) {
+  #top-bar,
+  #controls,
+  #settings,
+  #export {
+    zoom: 1.45;
+  }
+}
+
+@media (min-width: 3000px) {
+  #top-bar,
+  #controls,
+  #settings,
+  #export {
+    zoom: 1.9;
+  }
+}
+
+@media (max-width: 420px) {
+  .segmented button {
+    padding: 0 6px;
+  }
+  #camera-row .segmented .icon {
+    display: none;
+  }
+}

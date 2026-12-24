@@ -1,0 +1,411 @@
+/* Einstellungen: Seitenpanel (breit) bzw. Bottom-Sheet (Handy) */
+.drawer {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(22, 33, 40, 0.97), rgba(10, 16, 20, 0.98));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 72vh;
+  border-radius: 20px 20px 0 0;
+  padding-bottom: var(--safe-bottom);
+}
+
+@media (min-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .drawer {
+    left: auto;
+    right: 10px;
+    top: 10px;
+    bottom: 10px;
+    width: min(400px, 60vw);
+    max-height: none;
+    border-radius: 18px;
+    padding-bottom: 0;
+  }
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 6px 20px;
+}
+
+.drawer-header h2 {
+  flex: 1;
+  margin: 0;
+  font: 700 21px/1.1 var(--font-condensed);
+}
+
+.drawer-handle {
+  width: 42px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+  margin: 8px auto 0;
+}
+
+@media (min-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .drawer-handle {
+    display: none;
+  }
+}
+
+.close-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--well);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.close-button .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs button {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 66px;
+  padding: 7px 8px 6px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.tabs button[aria-selected='true'] {
+  background: rgba(255, 176, 32, 0.13);
+  color: var(--amber);
+}
+
+.drawer-body {
+  overflow: auto;
+  padding: 12px 14px 18px;
+  flex: 1;
+}
+
+.group {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.group h3 {
+  margin: 0 0 8px;
+  font:
+    600 15px/1.2 Barlow,
+    sans-serif;
+  color: var(--text);
+}
+
+.group p,
+.note {
+  margin: 6px 0;
+  color: var(--text-soft);
+  font-size: 13.5px;
+}
+
+.group a,
+.note a {
+  color: var(--cyan);
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.group h3 + .switch-row,
+.group .switch-row:first-child {
+  border-top: 0;
+}
+
+.switch-row > span {
+  font-size: 15px;
+}
+
+.switch-row small {
+  display: block;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  margin-top: 1px;
+}
+
+.switch-row input[type='checkbox'] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin: 0;
+}
+
+.switch-row input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #dfe7ea;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s;
+}
+
+.switch-row input[type='checkbox']:checked {
+  background: var(--amber);
+}
+
+.switch-row input[type='checkbox']:checked::after {
+  transform: translateX(18px);
+  background: #fff;
+}
+
+.field {
+  display: block;
+  font-size: 13px;
+  color: var(--text-soft);
+  margin: 8px 0 4px;
+}
+
+.input {
+  width: 100%;
+  font-size: 16px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  color: var(--text);
+}
+
+.input option,
+.input optgroup {
+  color: #111;
+}
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 6px;
+  font-size: 15px;
+}
+
+.slider-header b {
+  font: 600 17px var(--font-condensed);
+  color: var(--amber);
+}
+
+.slider {
+  width: 100%;
+  accent-color: var(--amber);
+  height: 30px;
+  margin: 2px 0;
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 2px;
+  flex-wrap: wrap;
+}
+
+.button-row button,
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.button-row .primary,
+.button-link {
+  background: var(--amber);
+  color: #1b1205;
+  border: 0;
+}
+
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 11px;
+  background: var(--cyan);
+  color: #05202b;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 4px 0;
+}
+
+.file-button input {
+  display: none;
+}
+
+#terrain-status {
+  font-size: 13.5px;
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(90, 209, 255, 0.09);
+  border-left: 3px solid var(--cyan);
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.two-columns label {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+#airspace-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 240px;
+  overflow: auto;
+  font-size: 13.5px;
+}
+
+#airspace-list li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+#airspace-list i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+#airspace-list span {
+  color: var(--text-soft);
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+#token-info {
+  font-size: 13px;
+}
+
+/* Video-Export */
+/* Ohne eigene Ebene zeichnet Chromium das fertige Video teils auch als leere Fläche über die Karte. */
+#export {
+  backdrop-filter: blur(14px);
+}
+
+#export .drawer-body {
+  padding-top: 6px;
+}
+
+#export-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--well);
+  overflow: hidden;
+  margin: 12px 0 8px;
+}
+
+#export-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #e39300, var(--amber));
+  box-shadow: 0 0 10px rgba(255, 176, 32, 0.6);
+}
+
+#export-progress-text {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+#export-video {
+  width: 100%;
+  border-radius: 12px;
+  background: #000;
+  margin: 4px 0 8px;
+  max-height: 46vh;
+}
+
+#export-message {
+  font-size: 14px;
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(90, 209, 255, 0.09);
+}
+
+#export-message.error {
+  background: rgba(255, 107, 90, 0.15);
+  color: #ffd9d4;
+}
+
+body.exporting #top-bar,
+body.exporting #controls,
+body.exporting #settings,
+body.exporting .cesium-viewer-bottom {
+  display: none !important;
+}

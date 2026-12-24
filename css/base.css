@@ -1,0 +1,132 @@
+/* Farben, Grundregeln und Bausteine, die überall vorkommen */
+:root {
+  --bg: #0a1216;
+  --panel-top: rgba(26, 38, 46, 0.95);
+  --panel-bottom: rgba(11, 18, 23, 0.95);
+  --edge: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #eef4f6;
+  --text-soft: #93a7b0;
+  --text-faint: #6f8590;
+  --cyan: #5ad1ff;
+  --amber: #ffb020;
+  --green: #3ddc84;
+  --red: #ff6b5a;
+  --well: rgba(0, 0, 0, 0.32);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --font-condensed: 'Barlow Semi Condensed', Barlow, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.45 Barlow,
+    system-ui,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#map {
+  position: fixed;
+  inset: 0;
+}
+
+.cesium-viewer-bottom {
+  bottom: calc(150px + var(--safe-bottom)) !important;
+  left: 10px !important;
+}
+
+body.controls-mini .cesium-viewer-bottom {
+  bottom: calc(70px + var(--safe-bottom)) !important;
+}
+
+body.ui-hidden .cesium-viewer-bottom {
+  bottom: calc(8px + var(--safe-bottom)) !important;
+}
+
+.cesium-widget-credits {
+  font-size: 10px !important;
+  opacity: 0.6;
+}
+
+body.google3d .cesium-widget-credits {
+  opacity: 1;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.panel {
+  background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Icons aus dem SVG-Vorrat am Anfang der index.html */
+.icon {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-play,
+.icon-pause {
+  fill: currentColor;
+  stroke: none;
+}
+
+body:not(.playing) .icon-pause,
+body.playing .icon-play {
+  display: none;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  z-index: 50;
+  font-size: 17px;
+  color: var(--text-soft);
+}

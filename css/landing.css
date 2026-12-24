@@ -1,0 +1,128 @@
+/* Startseite mit der Aufforderung, einen Flug zu laden */
+#landing {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 8;
+  padding: 90px 16px 16px;
+  background: radial-gradient(ellipse at 50% 40%, rgba(10, 18, 22, 0.35), rgba(10, 18, 22, 0.88));
+  pointer-events: none;
+}
+
+#landing > div {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 460px;
+  padding: 0 0 22px;
+  overflow: hidden;
+  text-align: left;
+}
+
+#landing .landing-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: linear-gradient(180deg, #0f2029, #0b161c);
+  border-bottom: 1px solid var(--edge);
+}
+
+#landing .landing-content {
+  padding: 18px 24px 0;
+}
+
+#landing h1 {
+  margin: 0 0 6px;
+  font: 700 clamp(32px, 7vw, 42px)/1.02 var(--font-condensed);
+}
+
+#landing p {
+  margin: 8px 0;
+  color: var(--text-soft);
+  font-size: 15px;
+}
+
+#landing .landing-hint {
+  font-size: 13.5px;
+}
+
+#landing .landing-upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 56px;
+  margin: 16px 0 10px;
+  border-radius: 13px;
+  background: radial-gradient(circle at 30% 20%, #ffd27a, var(--amber) 55%, #e39300);
+  color: #1b1205;
+  font-weight: 700;
+  font-size: 17px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(255, 176, 32, 0.25);
+}
+
+#landing .landing-upload input {
+  display: none;
+}
+
+#landing .landing-upload .icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+
+#reopen-last {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--well);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+
+#landing-error {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 107, 90, 0.15);
+  color: #ffd9d4;
+  font-size: 14px;
+}
+
+.drop-hint {
+  display: none;
+}
+
+@media (hover: hover) {
+  .drop-hint {
+    display: block;
+  }
+}
+
+body.dragging #landing > div {
+  outline: 2px dashed var(--amber);
+  outline-offset: 6px;
+}
+
+body.no-flight #instruments,
+body.no-flight #controls,
+body.no-flight #open-export,
+body.no-flight #airspace-now,
+body.no-flight #terrain-badge {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #landing .landing-route {
+    animation: fly 7s ease-in-out infinite alternate;
+  }
+  @keyframes fly {
+    to {
+      stroke-dashoffset: -60;
+    }
+  }
+}
